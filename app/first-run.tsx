@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '@/components/text';
 import { router } from 'expo-router';
 
-import { colors, fonts } from '@/constants/theme';
+import { colors, border, opacity, space, text } from '@/constants/theme';
 import { Screen } from '@/components/screen';
 import { useFirstRun } from '@/hooks/use-first-run';
 
@@ -63,49 +63,40 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 32,
-    gap: 20,
+    paddingHorizontal: space[8],
+    gap: space[5],
   },
   title: {
-    fontFamily: fonts.display,
-    fontSize: 26,
+    ...text.titleMd,
     color: colors.ink,
-    letterSpacing: 2,
     textAlign: 'center',
   },
   subtext: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.hint,
     color: colors.muted,
-    letterSpacing: 0.5,
     textAlign: 'center',
-    lineHeight: 18,
   },
   primaryBtn: {
-    borderWidth: 1.5,
+    borderWidth: border.strong,
     borderColor: colors.accent,
-    paddingHorizontal: 52,
-    paddingVertical: 16,
-    marginTop: 8,
+    paddingHorizontal: space.cta,
+    paddingVertical: space[4],
+    marginTop: space[2],
   },
   primaryBtnText: {
-    fontFamily: fonts.display,
-    fontSize: 18,
+    ...text.cta,
     color: colors.accent,
-    letterSpacing: 4,
     textTransform: 'uppercase',
   },
   skipBtn: {
-    paddingHorizontal: 20,
+    paddingHorizontal: space[5],
     paddingVertical: 10,
   },
   skipBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 12,
+    ...text.body,
     color: colors.muted,
-    letterSpacing: 1.5,
   },
   btnPressed: {
-    opacity: 0.55,
+    opacity: opacity.pressed,
   },
 });

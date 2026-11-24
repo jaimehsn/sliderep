@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 
 import { Screen } from '@/components/screen';
-import { colors, fonts } from '@/constants/theme';
+import { colors, opacity, space, text } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 
 export default function SettingsScreen() {
@@ -69,9 +69,9 @@ const styles = StyleSheet.create({
 
   // ── Header ─────────────────────────────────────────────────────────────────
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
+    paddingBottom: space[5],
   },
   headerRow: {
     flexDirection: 'row',
@@ -79,30 +79,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.label,
     color: colors.muted,
-    letterSpacing: 2,
     textTransform: 'uppercase',
   },
   closeBtn: {
-    marginLeft: 16,
+    marginLeft: space[4],
   },
   closeBtnPressed: {
-    opacity: 0.4,
+    opacity: opacity.pressed,
   },
   closeBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 18,
+    ...text.glyph,
     color: colors.muted,
-    lineHeight: 22,
   },
 
   // ── Dividers ───────────────────────────────────────────────────────────────
   divider: {
     height: 1,
     backgroundColor: colors.hairline,
-    marginHorizontal: 24,
+    marginHorizontal: space[6],
   },
 
   // ── Settings rows ──────────────────────────────────────────────────────────
@@ -110,25 +106,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sectionBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 20,
+    paddingHorizontal: space[6],
+    paddingVertical: space[5],
   },
   sectionBtnPressed: {
-    opacity: 0.5,
+    opacity: opacity.pressed,
   },
   sectionLabel: {
-    fontFamily: fonts.display,
-    fontSize: 14,
+    ...text.rowSm,
     color: colors.ink,
-    letterSpacing: 2,
     textTransform: 'uppercase',
   },
   sectionSub: {
-    fontFamily: fonts.ui,
-    fontSize: 9,
+    ...text.micro,
     color: colors.muted,
-    letterSpacing: 1.5,
     textTransform: 'uppercase',
-    marginTop: 2,
+    marginTop: space['0.5'],
   },
 });

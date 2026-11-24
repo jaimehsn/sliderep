@@ -4,7 +4,7 @@ import { Text } from '@/components/text';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
-import { colors, fonts } from '@/constants/theme';
+import { colors, opacity, space, text } from '@/constants/theme';
 import { useSession } from '@/hooks/use-session';
 import { useProfile } from '@/hooks/use-profile';
 import { Screen } from '@/components/screen';
@@ -97,19 +97,17 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    paddingHorizontal: 24,
-    paddingTop: 12,
+    paddingHorizontal: space[6],
+    paddingTop: space[3],
   },
   closeBtn: {
-    marginLeft: 16,
+    marginLeft: space[4],
   },
   closeBtnPressed: {
-    opacity: 0.4,
+    opacity: opacity.pressed,
   },
   closeBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 18,
+    ...text.glyph,
     color: colors.muted,
-    lineHeight: 22,
   },
 });

@@ -26,4 +26,29 @@ module.exports = defineConfig([
       ],
     },
   },
+  {
+    // One text style per role (change design-system-unification): screens set text with a style from
+    // constants/theme.ts (`...text.label`), never by hand. The judging screen (Ghost design) and My QR
+    // keep their own.
+    files: ['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}'],
+    ignores: [
+      'app/my-qr.tsx',
+      'components/judge/judge-header.tsx',
+      'components/judge/exercise-name.tsx',
+      'components/judge/swipe-band.tsx',
+      'components/judge/count-readout.tsx',
+      'components/judge/count-size.ts',
+      'components/judge/side-rails.tsx',
+      'components/judge/round-pips.tsx',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Property[key.name=/^(fontFamily|fontSize|letterSpacing|lineHeight)$/]',
+          message: 'Set text with a style from constants/theme.ts (...text.*), not by hand.',
+        },
+      ],
+    },
+  },
 ]);

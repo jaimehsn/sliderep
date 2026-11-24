@@ -5,7 +5,7 @@ import { Text } from '@/components/text';
 import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 
-import { colors, fonts } from '@/constants/theme';
+import { colors, text } from '@/constants/theme';
 import { WodConfig } from '@/constants/wod-engine';
 import { useJudge } from '@/hooks/use-judge';
 import { SessionSetup, useSession } from '@/hooks/use-session';
@@ -157,10 +157,8 @@ const styles = StyleSheet.create({
     minHeight: EXERCISE_MIN,
   },
   blockLabel: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.eyebrow,
     color: colors.muted,
-    letterSpacing: 2,
     textAlign: 'center',
   },
   countZone: {

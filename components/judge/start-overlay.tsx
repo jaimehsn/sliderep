@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { router } from 'expo-router';
-import { colors, fonts } from '@/constants/theme';
+import { colors, border, opacity, space, text } from '@/constants/theme';
 import { WorkoutBreakdown } from '@/components/workout-breakdown';
 import { WodConfig, durationLine } from '@/constants/wod-engine';
 import { useSoundCue } from '@/hooks/use-sound-cue';
@@ -122,9 +122,9 @@ const styles = StyleSheet.create({
 
   // ── Ready: header ──────────────────────────────────────────────────────────
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
+    paddingBottom: space[5],
   },
   headerRow: {
     flexDirection: 'row',
@@ -135,54 +135,43 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   backBtn: {
-    marginLeft: 16,
-    marginTop: 2,
+    marginLeft: space[4],
+    marginTop: space['0.5'],
   },
   backBtnPressed: {
-    opacity: 0.4,
+    opacity: opacity.pressed,
   },
   backBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 18,
+    ...text.glyph,
     color: colors.muted,
-    lineHeight: 22,
   },
   mode: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.eyebrow,
     color: colors.accent,
-    letterSpacing: 2,
     textTransform: 'uppercase',
     marginBottom: 6,
   },
   name: {
-    fontFamily: fonts.display,
-    fontSize: 42,
+    ...text.titleXl,
     color: colors.ink,
-    letterSpacing: 3,
     textTransform: 'uppercase',
-    lineHeight: 42,
   },
   duration: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.meta,
     color: colors.muted,
-    letterSpacing: 1.5,
     textTransform: 'uppercase',
-    marginTop: 8,
+    marginTop: space[2],
   },
   judging: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.note,
     color: colors.muted,
-    letterSpacing: 1,
-    marginTop: 8,
+    marginTop: space[2],
   },
 
   divider: {
     height: 1,
     backgroundColor: colors.hairline,
-    marginHorizontal: 24,
+    marginHorizontal: space[6],
   },
 
   // ── Ready: exercise list ───────────────────────────────────────────────────
@@ -190,38 +179,36 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   exerciseListContent: {
-    paddingHorizontal: 24,
-    paddingVertical: 8,
+    paddingHorizontal: space[6],
+    paddingVertical: space[2],
   },
 
   // ── Ready: footer button ───────────────────────────────────────────────────
   footer: {
-    paddingHorizontal: 24,
-    paddingVertical: 28,
+    paddingHorizontal: space[6],
+    paddingVertical: space[6],
     alignItems: 'center',
   },
   btn: {
-    borderWidth: 1.5,
+    borderWidth: border.strong,
     borderColor: colors.accent,
-    paddingHorizontal: 52,
-    paddingVertical: 16,
+    paddingHorizontal: space.cta,
+    paddingVertical: space[4],
   },
   btnPressed: {
-    opacity: 0.55,
+    opacity: opacity.pressed,
   },
   btnText: {
-    fontFamily: fonts.display,
-    fontSize: 20,
+    ...text.cta,
     color: colors.accent,
-    letterSpacing: 5,
     textTransform: 'uppercase',
   },
 
   // ── Countdown ──────────────────────────────────────────────────────────────
   countdownHeader: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
+    paddingBottom: space[5],
   },
   countdownCenter: {
     flex: 1,
@@ -229,10 +216,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   countdownNumber: {
-    fontFamily: fonts.display,
-    fontSize: 140,
+    ...text.numCountdown,
     color: colors.ink,
-    letterSpacing: -4,
-    lineHeight: 140,
   },
 });

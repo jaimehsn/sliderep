@@ -6,7 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 
 import { withProfile } from '@/components/editor/profile-gate';
 import { Screen } from '@/components/screen';
-import { colors, fonts } from '@/constants/theme';
+import { colors, border, opacity, space, text } from '@/constants/theme';
 import { WorkoutBreakdown } from '@/components/workout-breakdown';
 import { durationLine } from '@/constants/wod-engine';
 import { Workout, archiveWorkout, getWorkout, isOwn } from '@/db/workouts';
@@ -121,9 +121,9 @@ const styles = StyleSheet.create({
 
   // ── Header ─────────────────────────────────────────────────────────────────
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
+    paddingBottom: space[5],
   },
   headerRow: {
     flexDirection: 'row',
@@ -134,23 +134,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   closeBtn: {
-    marginLeft: 16,
-    marginTop: 2,
+    marginLeft: space[4],
+    marginTop: space['0.5'],
   },
   closeBtnPressed: {
-    opacity: 0.4,
+    opacity: opacity.pressed,
   },
   closeBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 18,
+    ...text.glyph,
     color: colors.muted,
-    lineHeight: 22,
   },
   mode: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.eyebrow,
     color: colors.accent,
-    letterSpacing: 2,
     textTransform: 'uppercase',
   },
   tags: {
@@ -159,60 +155,51 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   mineTag: {
-    fontFamily: fonts.ui,
-    fontSize: 9,
+    ...text.micro,
     color: colors.inkDim,
-    letterSpacing: 2,
-    borderWidth: 1,
+    borderWidth: border.hairline,
     borderColor: colors.hairlineStrong,
-    paddingHorizontal: 4,
-    marginLeft: 8,
+    paddingHorizontal: space[1],
+    marginLeft: space[2],
   },
   actions: {
     flexDirection: 'row',
-    paddingHorizontal: 24,
-    paddingTop: 12,
+    paddingHorizontal: space[6],
+    paddingTop: space[3],
   },
   actionBtn: {
     flex: 1,
-    borderWidth: 1,
+    borderWidth: border.hairline,
     borderColor: colors.hairlineStrong,
-    paddingVertical: 14,
+    paddingVertical: space['3.5'],
     alignItems: 'center',
   },
   actionGap: {
-    marginLeft: 12,
+    marginLeft: space[3],
   },
   actionText: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.label,
     color: colors.inkDim,
-    letterSpacing: 2,
   },
   archiveText: {
     color: colors.accent,
   },
   name: {
-    fontFamily: fonts.display,
-    fontSize: 42,
+    ...text.titleXl,
     color: colors.ink,
-    letterSpacing: 3,
     textTransform: 'uppercase',
-    lineHeight: 42,
   },
   duration: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.meta,
     color: colors.muted,
-    letterSpacing: 1.5,
     textTransform: 'uppercase',
-    marginTop: 8,
+    marginTop: space[2],
   },
 
   divider: {
     height: 1,
     backgroundColor: colors.hairline,
-    marginHorizontal: 24,
+    marginHorizontal: space[6],
   },
 
   // ── Exercise list ──────────────────────────────────────────────────────────
@@ -220,7 +207,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   exerciseListContent: {
-    paddingHorizontal: 24,
-    paddingVertical: 8,
+    paddingHorizontal: space[6],
+    paddingVertical: space[2],
   },
 });

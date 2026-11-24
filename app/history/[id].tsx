@@ -4,7 +4,7 @@ import { Text } from '@/components/text';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
-import { colors, fonts } from '@/constants/theme';
+import { colors, opacity, space, text } from '@/constants/theme';
 import { Screen } from '@/components/screen';
 import { ResultScreen } from '@/components/result/result-screen';
 import { getSession, deleteSession, StoredSession } from '@/db/sessions';
@@ -98,33 +98,29 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    paddingHorizontal: 24,
-    paddingTop: 12,
+    paddingHorizontal: space[6],
+    paddingTop: space[3],
   },
   closeBtn: {
-    marginLeft: 16,
+    marginLeft: space[4],
   },
   closeBtnPressed: {
-    opacity: 0.4,
+    opacity: opacity.pressed,
   },
   closeBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 18,
+    ...text.glyph,
     color: colors.muted,
-    lineHeight: 22,
   },
   deleteBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 16,
+    paddingHorizontal: space[6],
+    paddingVertical: space[4],
     alignItems: 'center',
   },
   deleteBtnPressed: {
-    opacity: 0.55,
+    opacity: opacity.pressed,
   },
   deleteBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 12,
+    ...text.body,
     color: colors.accent,
-    letterSpacing: 1.5,
   },
 });

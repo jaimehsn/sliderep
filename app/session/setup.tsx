@@ -4,7 +4,7 @@ import { Text } from '@/components/text';
 import { router } from 'expo-router';
 
 import { Screen } from '@/components/screen';
-import { colors, fonts } from '@/constants/theme';
+import { colors, border, opacity, space, text } from '@/constants/theme';
 import { ScanPerson, ScannedPerson } from '@/components/session/scan-person';
 import { useProfile } from '@/hooks/use-profile';
 import { useSession } from '@/hooks/use-session';
@@ -141,9 +141,9 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
+    paddingBottom: space[5],
   },
   headerRow: {
     flexDirection: 'row',
@@ -155,44 +155,35 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   mode: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.eyebrow,
     color: colors.accent,
-    letterSpacing: 2,
     textTransform: 'uppercase',
     marginBottom: 6,
   },
   name: {
-    fontFamily: fonts.display,
-    fontSize: 32,
+    ...text.titleXl,
     color: colors.ink,
-    letterSpacing: 2,
     textTransform: 'uppercase',
-    lineHeight: 32,
   },
   closeBtn: {
-    marginLeft: 16,
-    marginTop: 2,
+    marginLeft: space[4],
+    marginTop: space['0.5'],
   },
   closeBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 18,
+    ...text.glyph,
     color: colors.muted,
-    lineHeight: 22,
   },
   backLink: {
-    marginLeft: 16,
-    marginTop: 4,
-    paddingVertical: 4,
+    marginLeft: space[4],
+    marginTop: space[1],
+    paddingVertical: space[1],
   },
   backLinkText: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.note,
     color: colors.muted,
-    letterSpacing: 1,
   },
   btnPressed: {
-    opacity: 0.55,
+    opacity: opacity.pressed,
   },
 
   // Scrolls only when its content doesn't fit, e.g. with the keyboard open (change responsive-review);
@@ -204,44 +195,36 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 32,
-    gap: 20,
+    paddingHorizontal: space[8],
+    gap: space[5],
   },
   title: {
-    fontFamily: fonts.display,
-    fontSize: 24,
+    ...text.titleMd,
     color: colors.ink,
-    letterSpacing: 2,
     textAlign: 'center',
   },
   subtext: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.hint,
     color: colors.muted,
-    letterSpacing: 0.5,
     textAlign: 'center',
   },
   roleBtn: {
-    borderWidth: 1.5,
+    borderWidth: border.strong,
     borderColor: colors.accent,
-    paddingHorizontal: 52,
-    paddingVertical: 16,
+    paddingHorizontal: space.cta,
+    paddingVertical: space[4],
   },
   roleBtnText: {
-    fontFamily: fonts.display,
-    fontSize: 18,
+    ...text.cta,
     color: colors.accent,
-    letterSpacing: 4,
     textTransform: 'uppercase',
   },
   skipBtn: {
-    paddingHorizontal: 20,
+    paddingHorizontal: space[5],
     paddingVertical: 10,
   },
   skipBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 12,
+    ...text.body,
     color: colors.muted,
-    letterSpacing: 1.5,
   },
 });

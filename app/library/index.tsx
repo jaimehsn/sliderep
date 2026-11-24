@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 
 import { withProfile } from '@/components/editor/profile-gate';
 import { Screen } from '@/components/screen';
-import { colors, fonts } from '@/constants/theme';
+import { colors, border, opacity, space, text } from '@/constants/theme';
 import { EXERCISE_CATEGORIES } from '@/db/exercises';
 import { isOwn } from '@/db/workouts';
 import { useExercises } from '@/hooks/use-exercises';
@@ -121,9 +121,9 @@ const styles = StyleSheet.create({
 
   // ── Header ─────────────────────────────────────────────────────────────────
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
+    paddingBottom: space[5],
   },
   headerRow: {
     flexDirection: 'row',
@@ -131,30 +131,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.label,
     color: colors.muted,
-    letterSpacing: 2,
     textTransform: 'uppercase',
   },
   closeBtn: {
-    marginLeft: 16,
+    marginLeft: space[4],
   },
   closeBtnPressed: {
-    opacity: 0.4,
+    opacity: opacity.pressed,
   },
   closeBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 18,
+    ...text.glyph,
     color: colors.muted,
-    lineHeight: 22,
   },
 
   // ── Dividers ───────────────────────────────────────────────────────────────
   divider: {
     height: 1,
     backgroundColor: colors.hairline,
-    marginHorizontal: 24,
+    marginHorizontal: space[6],
   },
 
   // ── Lists ──────────────────────────────────────────────────────────────────
@@ -162,16 +158,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 24,
-    paddingTop: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
   },
   sectionLabel: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.eyebrow,
     color: colors.muted,
-    letterSpacing: 2,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: space[1],
   },
   sectionRow: {
     flexDirection: 'row',
@@ -179,31 +173,27 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   newBtn: {
-    borderWidth: 1,
+    borderWidth: border.hairline,
     borderColor: colors.hairlineStrong,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
   },
   newBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.caption,
     color: colors.inkDim,
-    letterSpacing: 1.5,
   },
   cardTags: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: space[1],
   },
   mineTag: {
-    fontFamily: fonts.ui,
-    fontSize: 9,
+    ...text.micro,
     color: colors.inkDim,
-    letterSpacing: 2,
-    borderWidth: 1,
+    borderWidth: border.hairline,
     borderColor: colors.hairlineStrong,
-    paddingHorizontal: 4,
-    marginLeft: 8,
+    paddingHorizontal: space[1],
+    marginLeft: space[2],
   },
     exercisesLabel: {
     marginTop: 24,
@@ -212,59 +202,47 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 20,
+    paddingVertical: space[5],
   },
   cardPressed: {
-    opacity: 0.5,
+    opacity: opacity.pressed,
   },
   cardBody: {
     flex: 1,
   },
   cardMode: {
-    fontFamily: fonts.ui,
-    fontSize: 9,
+    ...text.micro,
     color: colors.accent,
-    letterSpacing: 2,
     textTransform: 'uppercase',
   },
   cardName: {
-    fontFamily: fonts.display,
-    fontSize: 28,
+    ...text.titleLg,
     color: colors.ink,
-    letterSpacing: 2,
     textTransform: 'uppercase',
-    lineHeight: 28,
   },
   cardDesc: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.small,
     color: colors.muted,
-    letterSpacing: 1,
-    marginTop: 4,
+    marginTop: space[1],
   },
   cardArrow: {
-    fontFamily: fonts.display,
-    fontSize: 28,
+    ...text.arrow,
     color: colors.mutedDim,
-    marginLeft: 16,
+    marginLeft: space[4],
   },
   categoryLabel: {
-    fontFamily: fonts.ui,
-    fontSize: 9,
+    ...text.micro,
     color: colors.accent,
-    letterSpacing: 2,
     textTransform: 'uppercase',
-    marginTop: 16,
-    marginBottom: 2,
+    marginTop: space[4],
+    marginBottom: space['0.5'],
   },
   exerciseRow: {
-    paddingVertical: 14,
+    paddingVertical: space['3.5'],
   },
   exerciseName: {
-    fontFamily: fonts.display,
-    fontSize: 18,
+    ...text.rowMd,
     color: colors.ink,
-    letterSpacing: 1.5,
     textTransform: 'uppercase',
   },
   separator: {

@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 
-import { colors, fonts } from '@/constants/theme';
+import { colors, border, space, text } from '@/constants/theme';
 import { WodConfig, WodExercise, durationLine, isSequence } from '@/constants/wod-engine';
 
 /**
@@ -62,11 +62,9 @@ function ExerciseRows({ exercises }: { exercises: WodExercise[] }) {
 
 const styles = StyleSheet.create({
   partTitle: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.caption,
     color: colors.muted,
-    letterSpacing: 1.5,
-    paddingTop: 14,
+    paddingTop: space['3.5'],
   },
   blockHeader: {
     flexDirection: 'row',
@@ -76,68 +74,54 @@ const styles = StyleSheet.create({
     paddingTop: 18,
   },
   blockTitle: {
+    ...text.meta,
     flexShrink: 1,
-    fontFamily: fonts.ui,
-    fontSize: 11,
     color: colors.ink,
-    letterSpacing: 1.5,
   },
   scores: {
-    fontFamily: fonts.ui,
-    fontSize: 9,
+    ...text.micro,
     color: colors.accent,
-    letterSpacing: 1.5,
-    borderWidth: 1,
+    borderWidth: border.hairline,
     borderColor: colors.accent,
     paddingHorizontal: 5,
     paddingVertical: 1,
   },
   blockDuration: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.meta,
     color: colors.muted,
-    letterSpacing: 1.5,
     textTransform: 'uppercase',
-    marginTop: 4,
+    marginTop: space[1],
   },
   rest: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.meta,
     color: colors.muted,
-    letterSpacing: 1.5,
     textAlign: 'center',
-    paddingTop: 14,
+    paddingTop: space['3.5'],
   },
   exerciseRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
+    paddingVertical: space['3.5'],
+    borderBottomWidth: border.hairline,
     borderBottomColor: colors.hairline,
   },
   exerciseText: {
     flex: 1,
-    marginRight: 12,
+    marginRight: space[3],
   },
   exerciseName: {
-    fontFamily: fonts.display,
-    fontSize: 20,
+    ...text.rowLg,
     color: colors.ink,
-    letterSpacing: 1.5,
     textTransform: 'uppercase',
   },
   exerciseNote: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.note,
     color: colors.muted,
-    letterSpacing: 1,
-    marginTop: 2,
+    marginTop: space['0.5'],
   },
   exerciseDetail: {
-    fontFamily: fonts.ui,
-    fontSize: 12,
+    ...text.body,
     color: colors.muted,
-    letterSpacing: 1,
   },
 });

@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/text';
 
 import { Screen } from '@/components/screen';
-import { colors, fonts } from '@/constants/theme';
+import { colors, opacity, space, text } from '@/constants/theme';
 import { EXERCISE_CATEGORIES, Exercise } from '@/db/exercises';
 
 type Props = {
@@ -96,66 +96,56 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 16,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
+    paddingBottom: space[4],
   },
   search: {
+    ...text.input,
     flex: 1,
-    fontFamily: fonts.ui,
-    fontSize: 14,
     color: colors.ink,
-    letterSpacing: 1,
-    paddingVertical: 8,
+    paddingVertical: space[2],
   },
   closeBtn: {
-    marginLeft: 16,
+    marginLeft: space[4],
   },
   closeBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 18,
+    ...text.glyph,
     color: colors.muted,
-    lineHeight: 22,
   },
   pressed: {
-    opacity: 0.4,
+    opacity: opacity.pressed,
   },
   divider: {
     height: 1,
     backgroundColor: colors.hairline,
-    marginHorizontal: 24,
+    marginHorizontal: space[6],
   },
   list: {
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 24,
+    paddingHorizontal: space[6],
+    paddingBottom: space[6],
   },
   empty: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.note,
     color: colors.muted,
-    letterSpacing: 1,
-    marginTop: 20,
+    marginTop: space[5],
   },
   categoryLabel: {
-    fontFamily: fonts.ui,
-    fontSize: 9,
+    ...text.micro,
     color: colors.accent,
-    letterSpacing: 2,
     textTransform: 'uppercase',
-    marginTop: 16,
-    marginBottom: 2,
+    marginTop: space[4],
+    marginBottom: space['0.5'],
   },
   row: {
-    paddingVertical: 14,
+    paddingVertical: space['3.5'],
   },
   rowName: {
-    fontFamily: fonts.display,
-    fontSize: 18,
+    ...text.rowMd,
     color: colors.ink,
-    letterSpacing: 1.5,
     textTransform: 'uppercase',
   },
   separator: {

@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { Screen } from '@/components/screen';
-import { colors, fonts } from '@/constants/theme';
+import { colors, opacity, space, text } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { WodConfig } from '@/constants/wod-engine';
 import { getWorkout } from '@/db/workouts';
@@ -108,9 +108,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
+    paddingBottom: space[5],
   },
   headerRow: {
     flexDirection: 'row',
@@ -118,28 +118,24 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.label,
     color: colors.muted,
-    letterSpacing: 2,
     textTransform: 'uppercase',
   },
   closeBtn: {
-    marginLeft: 16,
+    marginLeft: space[4],
   },
   closeBtnPressed: {
-    opacity: 0.4,
+    opacity: opacity.pressed,
   },
   closeBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 18,
+    ...text.glyph,
     color: colors.muted,
-    lineHeight: 22,
   },
   divider: {
     height: 1,
     backgroundColor: colors.hairline,
-    marginHorizontal: 24,
+    marginHorizontal: space[6],
   },
   empty: {
     flex: 1,
@@ -147,69 +143,58 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyText: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.note,
     color: colors.muted,
-    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   list: {
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 24,
-    paddingTop: 8,
+    paddingHorizontal: space[6],
+    paddingTop: space[2],
   },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 20,
+    paddingVertical: space[5],
   },
   cardPressed: {
-    opacity: 0.5,
+    opacity: opacity.pressed,
   },
   cardBody: {
     flex: 1,
   },
   cardMode: {
-    fontFamily: fonts.ui,
-    fontSize: 9,
+    ...text.micro,
     color: colors.accent,
-    letterSpacing: 2,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: space[1],
   },
   cardName: {
-    fontFamily: fonts.display,
-    fontSize: 28,
+    ...text.titleLg,
     color: colors.ink,
-    letterSpacing: 2,
     textTransform: 'uppercase',
-    lineHeight: 28,
   },
   cardDesc: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.small,
     color: colors.muted,
-    letterSpacing: 1,
-    marginTop: 4,
+    marginTop: space[1],
   },
   cardRight: {
     alignItems: 'flex-end',
   },
   cardScore: {
-    fontFamily: fonts.ui,
-    fontSize: 13,
+    ...text.data,
     color: colors.inkDim,
     fontVariant: ['tabular-nums'],
   },
   cardArrow: {
-    fontFamily: fonts.display,
-    fontSize: 28,
+    ...text.arrow,
     color: colors.mutedDim,
-    marginLeft: 16,
-    marginTop: 2,
+    marginLeft: space[4],
+    marginTop: space['0.5'],
   },
   separator: {
     height: 1,

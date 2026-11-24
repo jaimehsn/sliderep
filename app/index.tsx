@@ -4,7 +4,7 @@ import { Text } from '@/components/text';
 import { router, useFocusEffect } from 'expo-router';
 
 import { Screen } from '@/components/screen';
-import { colors, fonts } from '@/constants/theme';
+import { colors, border, opacity, space, text } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { useFirstRun } from '@/hooks/use-first-run';
 
@@ -112,9 +112,9 @@ const styles = StyleSheet.create({
 
   // ── Header ─────────────────────────────────────────────────────────────────
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
+    paddingBottom: space[5],
   },
   headerRow: {
     flexDirection: 'row',
@@ -122,63 +122,55 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   qrBtn: {
-    borderWidth: 1,
+    borderWidth: border.hairline,
     borderColor: colors.hairlineStrong,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginTop: 2,
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
+    marginTop: space['0.5'],
   },
   qrBtnPressed: {
-    opacity: 0.5,
+    opacity: opacity.pressed,
   },
   qrBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.caption,
     color: colors.inkDim,
-    letterSpacing: 1.5,
   },
   // The wordmark: always lowercase, Outfit Light, 0.04 em of tracking.
   appName: {
-    fontFamily: fonts.wordmark,
-    fontSize: 32,
+    ...text.wordmark,
     color: colors.ink,
-    letterSpacing: 32 * 0.04,
   },
   subtitle: {
-    fontFamily: fonts.ui,
-    fontSize: 10,
+    ...text.caption,
     color: colors.muted,
-    letterSpacing: 1.5,
     textTransform: 'uppercase',
-    marginTop: 4,
+    marginTop: space[1],
   },
 
   // ── Dividers ───────────────────────────────────────────────────────────────
   divider: {
     height: 1,
     backgroundColor: colors.hairline,
-    marginHorizontal: 24,
+    marginHorizontal: space[6],
   },
 
   // ── Start a session ────────────────────────────────────────────────────────
   center: {
-    paddingVertical: 32,
+    paddingVertical: space[8],
     alignItems: 'center',
   },
   selectBtn: {
-    borderWidth: 1.5,
+    borderWidth: border.strong,
     borderColor: colors.accent,
-    paddingHorizontal: 52,
-    paddingVertical: 16,
+    paddingHorizontal: space.cta,
+    paddingVertical: space[4],
   },
   selectBtnPressed: {
-    opacity: 0.55,
+    opacity: opacity.pressed,
   },
   selectBtnText: {
-    fontFamily: fonts.display,
-    fontSize: 18,
+    ...text.cta,
     color: colors.accent,
-    letterSpacing: 4,
     textTransform: 'uppercase',
   },
 
@@ -187,25 +179,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sectionBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 20,
+    paddingHorizontal: space[6],
+    paddingVertical: space[5],
   },
   sectionBtnPressed: {
-    opacity: 0.5,
+    opacity: opacity.pressed,
   },
   sectionLabel: {
-    fontFamily: fonts.display,
-    fontSize: 14,
+    ...text.rowSm,
     color: colors.ink,
-    letterSpacing: 2,
     textTransform: 'uppercase',
   },
   sectionSub: {
-    fontFamily: fonts.ui,
-    fontSize: 9,
+    ...text.micro,
     color: colors.muted,
-    letterSpacing: 1.5,
     textTransform: 'uppercase',
-    marginTop: 2,
+    marginTop: space['0.5'],
   },
 });

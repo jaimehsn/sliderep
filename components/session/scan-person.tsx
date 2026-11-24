@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { colors, fonts } from '@/constants/theme';
+import { colors, border, opacity, space, text } from '@/constants/theme';
 import { parseQrPayload } from '@/constants/profile';
 
 export type ScannedPerson = { id: string; alias: string };
@@ -99,48 +99,40 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 32,
-    gap: 20,
+    paddingHorizontal: space[8],
+    gap: space[5],
   },
   title: {
-    fontFamily: fonts.display,
-    fontSize: 24,
+    ...text.titleMd,
     color: colors.ink,
-    letterSpacing: 2,
     textAlign: 'center',
   },
   hint: {
-    fontFamily: fonts.ui,
-    fontSize: 11,
+    ...text.hint,
     color: colors.muted,
-    letterSpacing: 0.5,
     textAlign: 'center',
   },
   scanBtn: {
-    borderWidth: 1.5,
+    borderWidth: border.strong,
     borderColor: colors.accent,
-    paddingHorizontal: 52,
-    paddingVertical: 16,
+    paddingHorizontal: space.cta,
+    paddingVertical: space[4],
   },
   scanBtnText: {
-    fontFamily: fonts.display,
-    fontSize: 18,
+    ...text.cta,
     color: colors.accent,
-    letterSpacing: 4,
     textTransform: 'uppercase',
   },
   skipBtn: {
-    paddingHorizontal: 20,
+    paddingHorizontal: space[5],
     paddingVertical: 10,
   },
   skipBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 12,
+    ...text.body,
     color: colors.muted,
-    letterSpacing: 1.5,
   },
   btnPressed: {
-    opacity: 0.55,
+    opacity: opacity.pressed,
   },
   camera: {
     flex: 1,
@@ -155,8 +147,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   errorText: {
-    fontFamily: fonts.ui,
-    fontSize: 12,
+    ...text.data,
     color: colors.ink,
     textAlign: 'center',
   },
@@ -164,13 +155,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 32,
     alignSelf: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    paddingHorizontal: space[6],
+    paddingVertical: space[3],
   },
   cancelText: {
-    fontFamily: fonts.ui,
-    fontSize: 12,
+    ...text.body,
     color: colors.ink,
-    letterSpacing: 2,
   },
 });

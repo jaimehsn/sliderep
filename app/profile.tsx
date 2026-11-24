@@ -4,7 +4,7 @@ import { Text, TextInput } from '@/components/text';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
-import { colors, fonts } from '@/constants/theme';
+import { colors, border, opacity, space, text } from '@/constants/theme';
 import { Screen } from '@/components/screen';
 import { useProfile } from '@/hooks/use-profile';
 import { MAX_ALIAS_LENGTH, createProfile, deleteProfile, isValidAlias, updateAlias } from '@/db/profile';
@@ -148,15 +148,14 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    paddingHorizontal: 24,
-    paddingTop: 20,
+    paddingHorizontal: space[6],
+    paddingTop: space[5],
   },
   backBtnPressed: {
-    opacity: 0.4,
+    opacity: opacity.pressed,
   },
   backBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 20,
+    ...text.glyph,
     color: colors.muted,
   },
   // Scrolls only when its content doesn't fit, e.g. with the keyboard open (change responsive-review);
@@ -168,66 +167,57 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 32,
-    gap: 16,
+    paddingHorizontal: space[8],
+    gap: space[4],
   },
   title: {
-    fontFamily: fonts.display,
-    fontSize: 24,
+    ...text.titleMd,
     color: colors.ink,
-    letterSpacing: 2,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: space[2],
   },
   input: {
-    fontFamily: fonts.ui,
-    fontSize: 16,
+    ...text.input,
     color: colors.ink,
-    borderBottomWidth: 1,
+    borderBottomWidth: border.hairline,
     borderBottomColor: colors.hairlineStrong,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
+    paddingVertical: space[2],
+    paddingHorizontal: space[1],
     minWidth: 220,
     textAlign: 'center',
   },
   primaryBtn: {
-    borderWidth: 1.5,
+    borderWidth: border.strong,
     borderColor: colors.accent,
-    paddingHorizontal: 52,
-    paddingVertical: 16,
-    marginTop: 8,
+    paddingHorizontal: space.cta,
+    paddingVertical: space[4],
+    marginTop: space[2],
   },
   primaryBtnText: {
-    fontFamily: fonts.display,
-    fontSize: 18,
+    ...text.cta,
     color: colors.accent,
-    letterSpacing: 4,
     textTransform: 'uppercase',
   },
   secondaryBtn: {
-    paddingHorizontal: 20,
+    paddingHorizontal: space[5],
     paddingVertical: 10,
   },
   secondaryBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 12,
-    color: colors.inkDim,
-    letterSpacing: 1.5,
+    ...text.body,
+    color: colors.muted,
   },
   deleteBtn: {
-    paddingHorizontal: 20,
+    paddingHorizontal: space[5],
     paddingVertical: 10,
   },
   deleteBtnText: {
-    fontFamily: fonts.ui,
-    fontSize: 12,
+    ...text.body,
     color: colors.accent,
-    letterSpacing: 1.5,
   },
   btnDisabled: {
-    opacity: 0.3,
+    opacity: opacity.disabled,
   },
   btnPressed: {
-    opacity: 0.55,
+    opacity: opacity.pressed,
   },
 });
