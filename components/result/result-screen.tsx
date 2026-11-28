@@ -18,9 +18,11 @@ type Props = {
   saved: 'own' | 'foreign' | 'none' | 'saving' | 'failed';
   sessionId?: string | null;
   canAdjust?: boolean;
+  // Change certified-sessions: shows CERTIFIED beside the judging label. Only History's detail passes it.
+  certified?: boolean;
 };
 
-export function ResultScreen({ config, log, athleteAlias, role = 'judge', saved, sessionId = null, canAdjust = false }: Props) {
+export function ResultScreen({ config, log, athleteAlias, role = 'judge', saved, sessionId = null, canAdjust = false, certified = false }: Props) {
   const db = useSQLiteContext();
   const [changes, setChanges] = useState<AdjustmentChange[]>([]);
   const [packagesUsed, setPackagesUsed] = useState(0);
@@ -54,7 +56,10 @@ export function ResultScreen({ config, log, athleteAlias, role = 'judge', saved,
       <View style={styles.header}>
         <Text style={styles.mode}>{config.mode}</Text>
         <Text style={styles.name}>{config.name}</Text>
-        <Text style={styles.judging}>{judgingLabel}</Text>
+        <View style={styles.judgingRow}>
+          <Text style={styles.judging}>{judgingLabel}</Text>
+          {certified && <Text style={styles.certifiedTag}>CERTIFIED</Text>}
+        </View>
         <Text style={styles.saved}>{savedLabel}</Text>
         {noRepLeft && sessionId != null && packagesUsed < 3 && (
           <Pressable
@@ -132,12 +137,28 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
+  judgingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+  },
   judging: {
     fontFamily: fonts.ui,
     fontSize: 11,
     color: colors.muted,
     letterSpacing: 1,
-    marginTop: 6,
+    // A long alias wraps before the tag gives up its width.
+    flexShrink: 1,
+  },
+  certifiedTag: {
+    fontFamily: fonts.ui,
+    fontSize: 9,
+    color: colors.inkDim,
+    letterSpacing: 2,
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+    paddingHorizontal: 4,
+    marginLeft: 8,
   },
   saved: {
     fontFamily: fonts.ui,

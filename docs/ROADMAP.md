@@ -40,6 +40,7 @@ Each topic is closed with concrete questions to the owner before writing code. H
 **Identity: local now, accounts-ready.**
 - "Registered" = has a **local profile** (UUID + alias) on the device. No login, no backend.
 - **Nothing is valid/verified until real accounts exist.** Two separate concepts are reserved: `judgeId` (who claims to have judged; may be null) and a verification status that is always "unverified" for now.
+- **Certified ≠ verified** (change `certified-sessions`, 2026-11-28). A session is **certified** when its judge was identified by QR (`judgeId` set). It is derived on read, never stored, and History tags it `CERTIFIED`. It is weaker than verified, since a QR proves nothing. The `verification` column stays reserved for verification by real accounts.
 - Every record carries stable UUIDs and a reserved field to link an account later without migrating data.
 
 **Identifying the judged athlete: QR / code.** The athlete shows a QR with their ID from their own app and the judge scans it (works offline).

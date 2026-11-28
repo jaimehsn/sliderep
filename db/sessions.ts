@@ -20,6 +20,13 @@ export type StoredSession = SaveSessionInput & {
   createdAt: number;
 };
 
+// Change certified-sessions: a session is certified when its judge was
+// identified by QR. Derived from judgeId on read, never stored — the
+// `verification` column stays reserved for verification by real accounts.
+export function isCertified(session: Pick<StoredSession, 'judgeId'>): boolean {
+  return session.judgeId != null;
+}
+
 // Short local id (timestamp + random base36) — not a real UUID. The ROADMAP
 // marks UUIDv7 as an unconfirmed assumption, not a decision; this is just
 // text, so it's revisable later without migrating existing rows.

@@ -7,7 +7,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { colors, fonts } from '@/constants/theme';
 import { Screen } from '@/components/screen';
 import { ResultScreen } from '@/components/result/result-screen';
-import { getSession, deleteSession, StoredSession } from '@/db/sessions';
+import { getSession, deleteSession, isCertified, StoredSession } from '@/db/sessions';
 import { Workout, getWorkout } from '@/db/workouts';
 
 export default function HistoryDetailScreen() {
@@ -78,6 +78,7 @@ export default function HistoryDetailScreen() {
         saved="own"
         sessionId={session.id}
         canAdjust={false}
+        certified={isCertified(session)}
       />
 
       <Pressable

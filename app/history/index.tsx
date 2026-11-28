@@ -9,7 +9,7 @@ import { colors, fonts } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { WodConfig } from '@/constants/wod-engine';
 import { getWorkout } from '@/db/workouts';
-import { getOwnSessions, StoredSession } from '@/db/sessions';
+import { getOwnSessions, isCertified, StoredSession } from '@/db/sessions';
 import { deriveResult } from '@/components/result/replay';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -83,7 +83,11 @@ export default function HistoryIndexScreen() {
                   style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
                 >
                   <View style={styles.cardBody}>
-                    <Text style={styles.cardMode}>{config.mode}</Text>
+                    <View style={styles.cardTags}>
+                      <Text style={styles.cardMode}>{config.mode}</Text>
+                      {/* Change certified-sessions: the judge was identified by QR. */}
+                      {isCertified(session) && <Text style={styles.certifiedTag}>CERTIFIED</Text>}
+                    </View>
                     <Text style={styles.cardName}>{config.name}</Text>
                     <Text style={styles.cardDesc}>{formatDate(session.createdAt)}</Text>
                   </View>
@@ -178,7 +182,21 @@ const styles = StyleSheet.create({
     color: colors.accent,
     letterSpacing: 2,
     textTransform: 'uppercase',
+  },
+  cardTags: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: 4,
+  },
+  certifiedTag: {
+    fontFamily: fonts.ui,
+    fontSize: 9,
+    color: colors.inkDim,
+    letterSpacing: 2,
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+    paddingHorizontal: 4,
+    marginLeft: 8,
   },
   cardName: {
     fontFamily: fonts.display,
