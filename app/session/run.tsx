@@ -18,13 +18,13 @@ import { CountReadout } from '@/components/judge/count-readout';
 import { SideRails } from '@/components/judge/side-rails';
 
 // Guard: useJudge needs a config at mount, so the judging screen only mounts
-// once the picker's workout and setup's role/other person are both in context.
+// once the chosen workout and setup's role/other person are both in context.
 export default function RunScreen() {
   const { workout, setup } = useSession();
 
   useEffect(() => {
     if (!workout || !setup) {
-      router.replace('/session/wod');
+      router.replace('/library');
     }
   }, [workout, setup]);
 

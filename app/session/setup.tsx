@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 
 import { Screen } from '@/components/screen';
 import { colors, fonts } from '@/constants/theme';
 import { ScanPerson, ScannedPerson } from '@/components/session/scan-person';
 import { useProfile } from '@/hooks/use-profile';
 import { useSession } from '@/hooks/use-session';
+import { getWorkout } from '@/db/workouts';
 
 type Role = 'judge' | 'judged';
 type Phase = 'role' | 'scan' | 'skipBanner' | 'noProfileBanner';
@@ -16,15 +18,32 @@ export default function SessionSetupScreen() {
   const [phase, setPhase] = useState<Phase>('role');
   const [role, setRole] = useState<Role | null>(null);
   const { profile, loaded: profileLoaded } = useProfile();
-  const { workout, setSetup } = useSession();
+  const { workout, setWorkout, setSetup } = useSession();
+  const { wodId } = useLocalSearchParams<{ wodId?: string }>();
+  const db = useSQLiteContext();
 
-  // Only reachable from the picker, which writes `workout` first; never fall
-  // back to some other workout.
+  // Change start-from-library: START on a Library detail passes the workout's
+  // id. It is loaded into the session context here, since the provider only
+  // exists inside session/. No id, or one that doesn't exist, goes back to the
+  // Library: never fall back to some other workout.
   useEffect(() => {
-    if (!workout) {
-      router.replace('/session/wod');
+    if (workout) return;
+    if (!wodId) {
+      router.replace('/library');
+      return;
     }
-  }, [workout]);
+    let cancelled = false;
+    getWorkout(db, wodId).then((w) => {
+      if (cancelled) return;
+      if (w) setWorkout(w);
+      else router.replace('/library');
+    }).catch(() => {
+      if (!cancelled) router.replace('/library');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [workout, wodId, db, setWorkout]);
 
   // Wait for the profile too: the no-profile warning must not fire on a fast
   // tap before the query resolves.

@@ -128,7 +128,7 @@ While judging is in progress, tapping the timer or pressing the hardware back bu
 
 #### Scenario: Abort confirmed
 - **WHEN** the judge taps the timer and confirms Abort
-- **THEN** the session is discarded and the owner returns to workout selection
+- **THEN** the session is discarded and the owner returns to the workout's Library detail
 
 #### Scenario: Abort cancelled
 - **WHEN** the judge presses hardware back and chooses Cancel

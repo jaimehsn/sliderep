@@ -91,7 +91,17 @@ export default function LibraryDetailScreen() {
         <WorkoutBreakdown config={config} />
       </ScrollView>
 
-      {/* Actions — no START here: judging starts only from workout selection */}
+      {/* Change start-from-library: START enters the session flow with this workout. */}
+      <View style={styles.startRow}>
+        <Pressable
+          onPress={() => router.push({ pathname: '/session/setup', params: { wodId: workout.id } })}
+          style={({ pressed }) => [styles.startBtn, pressed && styles.startBtnPressed]}
+        >
+          <Text style={styles.startBtnText}>START</Text>
+        </Pressable>
+      </View>
+
+      {/* Actions */}
       <View style={styles.actions}>
         <Pressable
           onPress={() => withProfile(profile, () => router.push({ pathname: '/library/new', params: { from: workout.id } }))}
@@ -167,6 +177,27 @@ const styles = StyleSheet.create({
     borderColor: colors.hairlineStrong,
     paddingHorizontal: 4,
     marginLeft: 8,
+  },
+  // Same look as the hub's NEW SESSION (selectBtn), full width.
+  startRow: {
+    paddingHorizontal: 24,
+    paddingTop: 12,
+  },
+  startBtn: {
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  startBtnPressed: {
+    opacity: 0.55,
+  },
+  startBtnText: {
+    fontFamily: fonts.display,
+    fontSize: 18,
+    color: colors.accent,
+    letterSpacing: 4,
+    textTransform: 'uppercase',
   },
   actions: {
     flexDirection: 'row',

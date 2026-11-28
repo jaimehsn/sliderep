@@ -20,7 +20,7 @@ export default function ResultRouteScreen() {
 
   useEffect(() => {
     if (!workout || !setup || !outcome) {
-      router.replace('/session/wod');
+      router.replace('/library');
     }
   }, [workout, setup, outcome]);
 

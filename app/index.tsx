@@ -66,7 +66,7 @@ export default function HubScreen() {
       {/* Start a session */}
       <View style={styles.center}>
         <Pressable
-          onPress={() => router.push('/session/wod')}
+          onPress={() => router.push('/library')}
           style={({ pressed }) => [styles.selectBtn, pressed && styles.selectBtnPressed]}
         >
           <Text style={styles.selectBtnText}>NEW SESSION</Text>
@@ -83,13 +83,6 @@ export default function HubScreen() {
         >
           <Text style={styles.sectionLabel}>HISTORY</Text>
           <Text style={styles.sectionSub}>your sessions</Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [styles.sectionBtn, pressed && styles.sectionBtnPressed]}
-          onPress={() => router.push('/library')}
-        >
-          <Text style={styles.sectionLabel}>LIBRARY</Text>
-          <Text style={styles.sectionSub}>wods & exercises</Text>
         </Pressable>
         <Pressable
           style={({ pressed }) => [styles.sectionBtn, pressed && styles.sectionBtnPressed]}

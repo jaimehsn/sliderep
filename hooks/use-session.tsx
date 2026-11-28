@@ -17,7 +17,7 @@ export type SessionOutcome = {
 };
 
 type SessionContextValue = {
-  /** Written by the picker (session/wod.tsx); workouts are immutable, so this snapshot can't go stale. */
+  /** Written by session/setup.tsx from START's wodId (change start-from-library); workouts are immutable, so this snapshot can't go stale. */
   workout: Workout | null;
   setup: SessionSetup | null;
   outcome: SessionOutcome | null;

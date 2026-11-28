@@ -279,23 +279,23 @@ Route map (draft):
 ```
 app/
   _layout.tsx           root Stack; SQLiteProvider (B17); first-run prompt
-  index.tsx             Hub: New session · My QR (if profile) · History · WODs · Settings
+  index.tsx             Hub: New session (→ Library) · My QR (if profile) · History · Settings
   my-qr.tsx             My QR full screen, high contrast (needs a profile)
   profile-create.tsx    modal: create profile (alias)
   settings.tsx          profile (edit alias, delete what's mine) · version
   history/index.tsx     my sessions (where I am the judged athlete)
   history/[id].tsx      detail: result and splits · delete (no adjusting)
   library/index.tsx     WODs and Exercises (read-only)
-  library/[id].tsx      WOD detail
+  library/[id].tsx      WOD detail · Start (change start-from-library) · Duplicate · Archive (own)
   session/_layout.tsx   in-memory session context; blocks the back gesture
-  session/wod.tsx       ✅ done (B14) — pick a WOD
+  session/wod.tsx       removed by change start-from-library (B14 built it to pick a WOD; the Library is that list now)
   session/setup.tsx     ✅ done (B14) — role (judge / judged) · scan the other person's QR or anonymous · "won't be saved" banner
   session/run.tsx       ready → countdown → judging (today's app/judge/[id].tsx) + ✕ / Finish
   session/result.tsx    score + splits + save banner · Adjust (only if owner = judge and saved)
   session/adjust.tsx    up to 3 packages of accepted no-reps (change no-rep-review; originally reps/targets, duration)
 ```
 
-Flow: **Hub → wod → setup → run → result (→ adjust)**. B13 already moved `/judge/[type]` to id-keyed `/judge/[id]` (`WOD_KEYS`/`VALID_IDS`, `WodId` in `constants/wods.ts`); B14 then built `session/wod` and `session/setup` for real (route params only, no context yet) while `app/index.tsx` stayed a thin placeholder for the hub. `/judge/[id]` still disappears entirely in favor of `session/run` when B21 builds the hub and `session/_layout.tsx`'s session context. Nothing is persisted while judging (Exercise sessions).
+Flow: **Hub → Library → WOD detail → setup → run → result (→ adjust)** since change `start-from-library` (originally Hub → wod → setup → run → result). B13 already moved `/judge/[type]` to id-keyed `/judge/[id]` (`WOD_KEYS`/`VALID_IDS`, `WodId` in `constants/wods.ts`); B14 then built `session/wod` and `session/setup` for real (route params only, no context yet) while `app/index.tsx` stayed a thin placeholder for the hub. `/judge/[id]` still disappears entirely in favor of `session/run` when B21 builds the hub and `session/_layout.tsx`'s session context. Nothing is persisted while judging (Exercise sessions).
 
 Consequences:
 - **Foreign sessions appear on no screen:** they are stored on the judge's phone, cannot be seen or deleted, and are purged only on delivery (Storage & persistence). Together with the single adjustment window, **a judge only sees the result of what they judged on the result screen, right after finishing**.
@@ -307,7 +307,7 @@ Consequences:
 Assumptions (not confirmed):
 - **Flow order:** the WOD is chosen first and the roles second (today's WOD list becomes the first step of "New session").
 - **Settings contains the profile** (there is no separate Profile screen); deleting what's mine asks for explicit confirmation.
-- ~~**Read-only library:** "duplicate" makes no sense until a WOD editor exists.~~ Superseded by change `wod-editor`: the Library now creates (NEW), duplicates (any workout) and archives (own ones) workouts. It still never starts a session.
+- ~~**Read-only library:** "duplicate" makes no sense until a WOD editor exists.~~ Superseded by change `wod-editor`: the Library now creates (NEW), duplicates (any workout) and archives (own ones) workouts. Since change `start-from-library` (2026-11-28) it also starts sessions: START on a WOD detail opens setup with its `wodId`, and the separate `session/wod` picker is gone.
 - **Open:** whether Settings should show an "N sessions pending delivery" counter (no list) for transparency.
 
 ## Track B — Short-term tasks (after Track A setup)

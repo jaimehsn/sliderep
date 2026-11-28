@@ -6,16 +6,20 @@ Provides the app's home hub and its entry points, the one-time welcome prompt th
 
 ## Requirements
 
-### Requirement: Hub
-The hub SHALL show the app name, a profile shortcut, a NEW SESSION action leading to workout selection, and HISTORY, LIBRARY and SETTINGS entries leading to their screens. Each screen opened directly from the hub SHALL offer a ✕ back to it.
+### Requirement: Hub entries
+The hub SHALL show the app name, a profile shortcut, a NEW SESSION action leading to the Library, and HISTORY and SETTINGS entries leading to their screens. It SHALL NOT show a separate LIBRARY entry. Each screen opened directly from the hub SHALL offer a ✕ back to it.
 
 #### Scenario: Start a session
 - **WHEN** the owner taps NEW SESSION
-- **THEN** workout selection is shown
+- **THEN** the Library is shown, with its WORKOUTS list
 
-#### Scenario: Open Library
-- **WHEN** the owner taps LIBRARY
-- **THEN** the Library is shown
+#### Scenario: No separate Library entry
+- **WHEN** the owner views the hub
+- **THEN** it shows NEW SESSION, HISTORY and SETTINGS, and no LIBRARY entry
+
+#### Scenario: Back to the hub
+- **WHEN** the owner taps ✕ on the Library opened with NEW SESSION
+- **THEN** the hub is shown
 
 ### Requirement: Adaptive profile shortcut
 The hub's profile shortcut SHALL read "MY QR" and open the owner's QR when a profile exists, and read "PROFILE" and open profile creation when none exists. It SHALL reflect the current profile whenever the hub is shown, including right after a profile was created or deleted on another screen.
