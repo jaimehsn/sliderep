@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -9,14 +9,17 @@ import { Screen } from '@/components/screen';
 import { colors, fonts } from '@/constants/theme';
 import { WorkoutBreakdown } from '@/components/workout-breakdown';
 import { durationLine } from '@/constants/wod-engine';
-import { Workout, archiveWorkout, getWorkout, isOwn } from '@/db/workouts';
+import { Workout, archiveWorkout, deleteWorkout, getWorkout, isOwn } from '@/db/workouts';
+import { StoredSession, getWorkoutSessions } from '@/db/sessions';
+import { PreviousResults } from '@/components/library/previous-results';
 import { useProfile } from '@/hooks/use-profile';
 
 export default function LibraryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const [workout, setWorkout] = useState<Workout | null>(null);
-  const { profile, refresh: refreshProfile } = useProfile();
+  const [usage, setUsage] = useState<{ own: StoredSession[]; foreignCount: number } | null>(null);
+  const { profile, loaded: profileLoaded, refresh: refreshProfile } = useProfile();
 
   // A profile created from the DUPLICATE gate shows up on return.
   useFocusEffect(
@@ -25,12 +28,29 @@ export default function LibraryDetailScreen() {
     }, [refreshProfile]),
   );
 
-  useEffect(() => {
-    getWorkout(db, id).then((w) => {
-      setWorkout(w);
-      if (!w) router.replace('/library');
-    });
-  }, [db, id]);
+  // Change workout-lifecycle: the workout and its sessions reload on every focus,
+  // so coming back from EDIT, from judging it or from deleting a session in
+  // History shows the current content and the current actions.
+  useFocusEffect(
+    useCallback(() => {
+      if (!profileLoaded) return;
+      let cancelled = false;
+      (async () => {
+        const w = await getWorkout(db, id);
+        if (cancelled) return;
+        setWorkout(w);
+        if (!w) {
+          router.replace('/library');
+          return;
+        }
+        const sessions = await getWorkoutSessions(db, w.id, profile?.id ?? null);
+        if (!cancelled) setUsage(sessions);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [db, id, profileLoaded, profile]),
+  );
 
   if (!workout) {
     return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
@@ -38,6 +58,28 @@ export default function LibraryDetailScreen() {
 
   const { config } = workout;
   const own = isOwn(workout, profile?.id);
+  // Until usage has loaded, only the actions every workout has are shown, so
+  // EDIT never flashes on a used workout.
+  const used = usage == null ? null : usage.own.length + usage.foreignCount > 0;
+  const editable = own && used === false;
+  const archivable = own && used === true;
+
+  const inUse = () => Alert.alert('Workout in use', 'It was used in a session and can no longer be edited or deleted.');
+
+  const confirmDelete = () => {
+    if (!profile) return;
+    Alert.alert('Delete workout?', 'This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          if (await deleteWorkout(db, workout.id, profile.id)) router.dismissTo('/library');
+          else inUse();
+        },
+      },
+    ]);
+  };
 
   const confirmArchive = () => {
     if (!profile) return;
@@ -91,6 +133,8 @@ export default function LibraryDetailScreen() {
         <WorkoutBreakdown config={config} />
       </ScrollView>
 
+      {usage != null && used && <PreviousResults config={config} own={usage.own} foreignCount={usage.foreignCount} />}
+
       {/* Change start-from-library: START enters the session flow with this workout. */}
       <View style={styles.startRow}>
         <Pressable
@@ -101,15 +145,31 @@ export default function LibraryDetailScreen() {
         </Pressable>
       </View>
 
-      {/* Actions */}
+      {/* Actions (change workout-lifecycle): EDIT and DELETE while an own workout is unused, ARCHIVE once used. */}
       <View style={styles.actions}>
+        {editable && (
+          <Pressable
+            onPress={() => router.push({ pathname: '/library/new', params: { edit: workout.id } })}
+            style={({ pressed }) => [styles.actionBtn, styles.actionGapRight, pressed && styles.closeBtnPressed]}
+          >
+            <Text style={styles.actionText}>EDIT</Text>
+          </Pressable>
+        )}
         <Pressable
           onPress={() => withProfile(profile, () => router.push({ pathname: '/library/new', params: { from: workout.id } }))}
           style={({ pressed }) => [styles.actionBtn, pressed && styles.closeBtnPressed]}
         >
           <Text style={styles.actionText}>DUPLICATE</Text>
         </Pressable>
-        {own && (
+        {editable && (
+          <Pressable
+            onPress={confirmDelete}
+            style={({ pressed }) => [styles.actionBtn, styles.actionGap, pressed && styles.closeBtnPressed]}
+          >
+            <Text style={[styles.actionText, styles.archiveText]}>DELETE</Text>
+          </Pressable>
+        )}
+        {archivable && (
           <Pressable
             onPress={confirmArchive}
             style={({ pressed }) => [styles.actionBtn, styles.actionGap, pressed && styles.closeBtnPressed]}
@@ -213,6 +273,9 @@ const styles = StyleSheet.create({
   },
   actionGap: {
     marginLeft: 12,
+  },
+  actionGapRight: {
+    marginRight: 12,
   },
   actionText: {
     fontFamily: fonts.ui,

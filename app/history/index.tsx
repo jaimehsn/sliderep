@@ -11,15 +11,7 @@ import { WodConfig } from '@/constants/wod-engine';
 import { getWorkout } from '@/db/workouts';
 import { getOwnSessions, isCertified, StoredSession } from '@/db/sessions';
 import { deriveResult } from '@/components/result/replay';
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function formatDate(ms: number): string {
-  const d = new Date(ms);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} · ${hh}:${mm}`;
-}
+import { formatSessionDate } from '@/components/format-date';
 
 export default function HistoryIndexScreen() {
   const db = useSQLiteContext();
@@ -89,7 +81,7 @@ export default function HistoryIndexScreen() {
                       {isCertified(session) && <Text style={styles.certifiedTag}>CERTIFIED</Text>}
                     </View>
                     <Text style={styles.cardName}>{config.name}</Text>
-                    <Text style={styles.cardDesc}>{formatDate(session.createdAt)}</Text>
+                    <Text style={styles.cardDesc}>{formatSessionDate(session.createdAt)}</Text>
                   </View>
                   <View style={styles.cardRight}>
                     <Text style={styles.cardScore}>{result.scoreValue}</Text>

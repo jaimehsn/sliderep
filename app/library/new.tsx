@@ -22,22 +22,28 @@ import {
 } from '@/components/editor/draft';
 import { Screen } from '@/components/screen';
 import { colors, fonts } from '@/constants/theme';
-import { createWorkout, getWorkout } from '@/db/workouts';
+import { createWorkout, getWorkout, isOwn, updateWorkout } from '@/db/workouts';
+import { getWorkoutSessions } from '@/db/sessions';
 import { useExercises } from '@/hooks/use-exercises';
 import { useProfile } from '@/hooks/use-profile';
 
 /**
  * The workout editor (change wod-editor). Creates a new workout, empty or —
- * with `?from=<id>` — prefilled from an existing one (DUPLICATE). Saving always
- * inserts a new row and replaces this screen with the new workout's detail;
- * nothing here ever changes an existing workout.
+ * with `?from=<id>` — prefilled from an existing one (DUPLICATE); saving
+ * inserts a new row and replaces this screen with the new workout's detail.
+ * With `?edit=<id>` (change workout-lifecycle, wins over `from`) it edits an
+ * unused own workout in place: saving goes back to its detail, and the SQL
+ * guard in `updateWorkout` refuses it once a session uses the workout.
  */
 export default function NewWorkoutScreen() {
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const params = useLocalSearchParams<{ from?: string; edit?: string }>();
+  const edit = params.edit;
+  const from = edit ? undefined : params.from;
+  const source = edit ?? from;
   const db = useSQLiteContext();
   const { profile, loaded: profileLoaded } = useProfile();
   const { exercises } = useExercises();
-  const [workout, setWorkout] = useState<WorkoutDraft | null>(from ? null : emptyWorkoutDraft());
+  const [workout, setWorkout] = useState<WorkoutDraft | null>(source ? null : emptyWorkoutDraft());
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -47,16 +53,33 @@ export default function NewWorkoutScreen() {
   }, [profileLoaded, profile]);
 
   useEffect(() => {
-    if (!from) return;
-    getWorkout(db, from).then((source) => {
-      if (!source) {
+    if (!source || !profileLoaded) return;
+    let cancelled = false;
+    (async () => {
+      const loaded = await getWorkout(db, source);
+      if (cancelled) return;
+      if (!loaded) {
         router.replace('/library');
         return;
       }
-      const { config } = source;
-      setWorkout(workoutDraftFromConfig(config, copyName(config.name)));
-    });
-  }, [db, from]);
+      const { config } = loaded;
+      if (!edit) {
+        setWorkout(workoutDraftFromConfig(config, copyName(config.name)));
+        return;
+      }
+      // Only an unused own workout opens for editing; anything else goes back to its detail.
+      const { own, foreignCount } = await getWorkoutSessions(db, loaded.id, profile?.id ?? null);
+      if (cancelled) return;
+      if (!isOwn(loaded, profile?.id) || own.length + foreignCount > 0) {
+        router.back();
+        return;
+      }
+      setWorkout(workoutDraftFromConfig(config, config.name));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [db, source, edit, profileLoaded, profile]);
 
   if (!profileLoaded || !profile || !workout) {
     return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
@@ -70,6 +93,16 @@ export default function NewWorkoutScreen() {
     if (saving || Object.keys(validateWorkoutDraft(workout)).length > 0) return;
     setSaving(true);
     try {
+      if (edit) {
+        const updated = await updateWorkout(db, edit, profile.id, {
+          name: savedWorkoutName(workout),
+          blocks: workoutToStoredBlocks(workout),
+          scoringBlock: workout.scoringBlock,
+        });
+        if (!updated) Alert.alert('Workout in use', 'It was used in a session and can no longer be edited.');
+        router.back();
+        return;
+      }
       const id = await createWorkout(db, {
         name: savedWorkoutName(workout),
         blocks: workoutToStoredBlocks(workout),
@@ -89,7 +122,7 @@ export default function NewWorkoutScreen() {
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>{from ? 'DUPLICATE WORKOUT' : 'NEW WORKOUT'}</Text>
+        <Text style={styles.title}>{edit ? 'EDIT WORKOUT' : from ? 'DUPLICATE WORKOUT' : 'NEW WORKOUT'}</Text>
         <Pressable
           onPress={() => router.back()}
           style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}

@@ -225,7 +225,7 @@ export function isOwn(workout: Workout, profileId: string | null | undefined): b
 /** `blocks`: one or more; `scoringBlock`: the index of the block that scores (change multi-block-workouts). */
 export type NewWorkout = { name: string; blocks: StoredBlock[]; scoringBlock: number; ownerId: string; derivedFrom: string | null };
 
-/** Inserts a new user workout and returns its id. Never touches an existing row. */
+/** Inserts a new user workout and returns its id. Never touches an existing row (editing is `updateWorkout`). */
 export async function createWorkout(db: SQLiteDatabase, input: NewWorkout): Promise<string> {
   const id = makeId();
   await db.runAsync(
@@ -234,6 +234,29 @@ export async function createWorkout(db: SQLiteDatabase, input: NewWorkout): Prom
     [id, input.name, JSON.stringify(input.blocks), input.scoringBlock, input.ownerId, input.derivedFrom, Date.now()],
   );
   return id;
+}
+
+// Change workout-lifecycle: a workout is immutable from its first use. Editing
+// and deleting are guarded here, in SQL, so no saved session's result can ever
+// change, whatever a screen believed: only an own user row that no session
+// refers to matches.
+const UNUSED_OWN = `id = ? AND origin = 'user' AND ownerId = ? AND NOT EXISTS (SELECT 1 FROM sessions WHERE wodId = ?)`;
+
+export type WorkoutContent = { name: string; blocks: StoredBlock[]; scoringBlock: number };
+
+/** Replaces an unused own workout's content in place. False when refused (used, not own, or gone). */
+export async function updateWorkout(db: SQLiteDatabase, id: string, ownerId: string, content: WorkoutContent): Promise<boolean> {
+  const result = await db.runAsync(
+    `UPDATE workouts SET name = ?, blocks = ?, scoringBlock = ? WHERE ${UNUSED_OWN}`,
+    [content.name, JSON.stringify(content.blocks), content.scoringBlock, id, ownerId, id],
+  );
+  return result.changes > 0;
+}
+
+/** Deletes an unused own workout for good. False when refused (used, not own, or gone). */
+export async function deleteWorkout(db: SQLiteDatabase, id: string, ownerId: string): Promise<boolean> {
+  const result = await db.runAsync(`DELETE FROM workouts WHERE ${UNUSED_OWN}`, [id, ownerId, id]);
+  return result.changes > 0;
 }
 
 /** Archives one of the owner's workouts. Built-ins and other owners' rows never match. */

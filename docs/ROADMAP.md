@@ -76,7 +76,7 @@ Today a WOD's identity **is** its format: `WodType = 'forTime' | 'amrap' | 'emom
 **Lifecycle**
 - The four current WODs and a base exercise catalog are **built-in** (read-only, distinguished by `origin: 'builtin'`).
 - Athletes create their own (`ownerId`), can **archive** them, and **duplicating** creates an independent copy with `derivedFrom`.
-- **Exercises and WODs are immutable**: they are never edited, only duplicated.
+- **Exercises are immutable, and a WOD is immutable from its first use** (change `workout-lifecycle`): an own WOD no saved session refers to can still be edited in place or deleted; once any session (own or foreign) uses it, it is only duplicated or archived. Saved results never change — the guard is in SQL.
 
 **Everything is reps.** A target is always a number of reps, and the log stores reps only. A **rep is one completion of what the WOD line describes**: "Handstand Walk, 10 m" → the rep counts when the 10 m are completed (`Row 50 cal` = 1 rep, `Plank 60 s` = 1 rep, `3 × HSW 10 m` = 3 reps).
 
@@ -246,7 +246,7 @@ Consequences:
 - **No backup and no recovery:** consistent with topic 3; real protection will come with accounts/sync.
 
 Assumptions (not confirmed):
-- **UUIDv7 ids** generated on device, `createdAt` on every record and a `deviceId` per install make future sync easy. Since sessions are immutable and adjustments append-only, syncing would be a conflict-free union (own deletions will need tombstones when the time comes).
+- **UUIDv7 ids** generated on device, `createdAt` on every record and a `deviceId` per install make future sync easy. Since sessions are immutable and adjustments append-only, syncing would be a conflict-free union (own deletions will need tombstones when the time comes). Since change `workout-lifecycle`, a WOD can change before its first use; an edited WOD has never been in a session, so nothing delivered depends on it — revisit when sync is designed (e.g. only sync WODs once used).
 - **`events` as a single JSON column** (read whole to replay the log; never queried per event). Adjustments live in their own table so the session row is never mutated.
 - **No ORM for now:** raw `expo-sqlite` with a thin typed repository layer (Drizzle stays an option).
 - **No encryption:** low-sensitivity data (alias and reps); SQLCipher does not work in Expo Go anyway.

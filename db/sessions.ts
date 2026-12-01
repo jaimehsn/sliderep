@@ -82,6 +82,27 @@ export async function getOwnSessions(db: SQLiteDatabase, athleteId: string): Pro
   return rows.map((row) => ({ ...row, events: JSON.parse(row.events) }));
 }
 
+/**
+ * Change workout-lifecycle: every saved session of one workout, split into the
+ * owner's own ones (newest first) and a count of the foreign ones. A workout
+ * with any of either is "used": it can no longer be edited or deleted. With
+ * no profile (`athleteId` null) every session is foreign.
+ */
+export async function getWorkoutSessions(
+  db: SQLiteDatabase,
+  wodId: string,
+  athleteId: string | null,
+): Promise<{ own: StoredSession[]; foreignCount: number }> {
+  const rows = await db.getAllAsync<Omit<StoredSession, 'events'> & { events: string }>(
+    `SELECT ${SESSION_COLUMNS} FROM sessions WHERE wodId = ? ORDER BY createdAt DESC`,
+    [wodId],
+  );
+  const own = rows
+    .filter((row) => athleteId != null && row.judgedAthleteId === athleteId)
+    .map((row) => ({ ...row, events: JSON.parse(row.events) }));
+  return { own, foreignCount: rows.length - own.length };
+}
+
 export async function deleteSession(db: SQLiteDatabase, id: string): Promise<void> {
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM session_adjustments WHERE sessionId = ?', [id]);
