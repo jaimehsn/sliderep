@@ -35,7 +35,9 @@ export default function ResultRouteScreen() {
     saveStatus === 'pending' ? 'saving' :
     saveStatus === 'failed' ? 'failed' :
     judgedAthleteId === profile?.id ? 'own' : 'foreign';
-  const canAdjust = setup?.role === 'judge' && judgeId != null;
+  // Change adjust-any-saved-session: every session that gets saved can be adjusted
+  // here, whoever owns the phone — judge and athlete are both present right now.
+  const canAdjust = judgedAthleteId != null;
 
   useEffect(() => {
     if (!workout || !setup || !outcome || !profileLoaded || savedRef.current || judgedAthleteId == null) return;

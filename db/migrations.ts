@@ -19,7 +19,11 @@ import { V5_EXISTING_CATEGORIES, V5_NEW_EXERCISES } from './seeds/v5-exercises';
 // Schema v6 (change no-rep-review): deletes every `session_adjustments` row. They
 // were all target/duration packages from test sessions; a package is now a list of
 // accepted no-reps (`session-adjustments.ts`), and the old shape is no longer read.
-const DATABASE_VERSION = 6;
+// Schema v7 (change adjust-any-saved-session): rebuilds `session_adjustments` with a
+// nullable `approvedBy` (SQLite can't drop a NOT NULL in place) — a package is
+// approved by its session's judge, or by no one when that judge has no id. Every
+// row is kept as it was.
+const DATABASE_VERSION = 7;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -189,6 +193,28 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   if (version === 5) {
     await db.execAsync('DELETE FROM session_adjustments;');
     version = 6;
+    await db.execAsync(`PRAGMA user_version = ${version}`);
+  }
+
+  if (version === 6) {
+    await db.execAsync('PRAGMA foreign_keys = OFF;');
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE session_adjustments_new (
+          id TEXT PRIMARY KEY,
+          sessionId TEXT NOT NULL REFERENCES sessions(id),
+          seq INTEGER NOT NULL,
+          changes TEXT NOT NULL,
+          approvedBy TEXT,
+          approvedAt INTEGER NOT NULL,
+          UNIQUE(sessionId, seq)
+        );
+        INSERT INTO session_adjustments_new SELECT * FROM session_adjustments;
+        DROP TABLE session_adjustments;
+        ALTER TABLE session_adjustments_new RENAME TO session_adjustments;
+      `);
+    });
+    version = 7;
     await db.execAsync(`PRAGMA user_version = ${version}`);
   }
 

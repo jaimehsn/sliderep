@@ -13,7 +13,8 @@ export type SessionAdjustment = {
   sessionId: string;
   seq: number; // 1..3
   changes: AdjustmentChange[];
-  approvedBy: string;
+  /** The session's judge; null when the judge has no id (change adjust-any-saved-session). */
+  approvedBy: string | null;
   approvedAt: number;
 };
 
@@ -32,7 +33,7 @@ export async function addAdjustment(
   db: SQLiteDatabase,
   sessionId: string,
   changes: AdjustmentChange[],
-  approvedBy: string,
+  approvedBy: string | null,
 ): Promise<SessionAdjustment> {
   const id = makeId();
   const approvedAt = Date.now();

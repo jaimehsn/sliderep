@@ -93,12 +93,12 @@ Today a WOD's identity **is** its format: `WodType = 'forTime' | 'amrap' | 'emom
 - **Append-only list, max 3 per session, no way out** (no fork, no consolidation).
 - One modification is a **package** of changes approved by the judge in one go.
 - Scope: only **accepting a no-rep** the judge gave (change `no-rep-review`, 2026-11-07, which replaced the original reps/targets and duration/time-cap changes). An accepted no-rep counts as a valid rep of its own position; the events of that position after its new completing rep become surplus; on For Time the time between the original and the new completing rep is given back to everything after it in its block. Accepting is final. They cannot change targets, duration, format, exercises, structure, load or the rep description.
-- **Only a registered judge can approve.** With an anonymous judge the session accepts no modifications. `approvedBy = judgeId` is stored (unverified until accounts exist, as in Users). *Interpretation of "not being able to modify results".*
+- **Any saved session can be modified right after judging, whoever the judge is** (change `adjust-any-saved-session`; originally only a registered judge could approve). Judge and athlete are both present at that moment and are trusted to correct the result together. `approvedBy = judgeId` is stored (unverified until accounts exist, as in Users), or null when the judge is anonymous or judged without a profile. Adjusting never makes a session certified.
 - **Effective WOD / adjusted result is derived** from `WOD + modifications (+ log)` and is **never stored**.
 
 Consequences (to confirm in later topics):
 - **Adjustments need each rep's position.** Decided in topic 3: events store only the raw input + session time; the **position** (and whether a rep counted) is **derived by replaying the log against the original WOD with the pinned engine version** (see Exercise sessions). This raises the priority of splits (B7).
-- Modifications only exist for **saved sessions** (registered judged athlete). Decided in topic 3: the result screen of an unsaved session allows **no** adjustments. *Assumption.*
+- Modifications only exist for **saved sessions** (registered judged athlete), and every saved session accepts them (change `adjust-any-saved-session`). The result screen of an unsaved session allows **no** adjustments.
 - **Engine only sees reps:** since units are descriptive, the current counting gesture works as is and format rules only deal with rep counts.
 - **No partial credit inside a rep:** if the athlete completes 7 of the 10 m when time runs out, that rep does not count.
 - **Anonymous ownership:** a null `ownerId` would collide with "built-in" → use a separate origin field (`builtin` | `user`). Decided in topic 4: anonymous athletes **cannot** create persistent WODs/Exercises; user content always has a real `ownerId` (see Storage & persistence).
@@ -110,7 +110,7 @@ Conceptual draft (not code):
 - `Workout { id, name, blocks: [{ formatId, lines: [{ exerciseId, target /* reps */, repDescription?: { amount, unit }, load? }], rounds/intervals/duration… }], scoringBlock, origin, ownerId?, derivedFrom?, archivedAt? }` (block content shape: see WOD format as data)
 - `unit ∈ { 'm', 'cal', 's' }` (closed list, extendable)
 - `Format` = declarative behavior data, composed of primitives (see WOD format as data).
-- `SessionAdjustment { id, changes: [accepted no-rep: event index], approvedBy: judgeId, approvedAt }` (≤ 3 per session, only after judging; change `no-rep-review`)
+- `SessionAdjustment { id, changes: [accepted no-rep: event index], approvedBy: judgeId?, approvedAt }` (≤ 3 per session, only after judging; change `no-rep-review`; `approvedBy` null without a judge id, change `adjust-any-saved-session`)
 - Derived, not persisted: `effectiveWorkout = apply(workout, adjustments)`
 
 ### WOD format as data (decided)
@@ -234,7 +234,7 @@ Schema draft (not code):
 - `exercises { id, name, origin, ownerId?, derivedFrom?, archivedAt?, createdAt }`
 - `workouts { id, name, blocks /*JSON*/, scoringBlock, origin, ownerId?, derivedFrom?, archivedAt?, createdAt }`
 - `sessions { id, wodId FK, engineVersion, judgedAthleteId, judgedAlias, judgeId?, verification, startedAt, endT, events /*JSON*/, createdAt }` — **immutable rows**
-- `session_adjustments { id, sessionId FK, seq 1..3, changes /*JSON*/, approvedBy, approvedAt }` — **insert-only**, `UNIQUE(sessionId, seq)`
+- `session_adjustments { id, sessionId FK, seq 1..3, changes /*JSON*/, approvedBy?, approvedAt }` — **insert-only**, `UNIQUE(sessionId, seq)`
 - **Own vs. foreign:** `judgedAthleteId == athlete_profile.id` → own (deletable); otherwise foreign (retained until delivered).
 
 Consequences:
@@ -262,7 +262,7 @@ Today only `/` (WOD list, `app/index.tsx`) and `/judge/[type]` (`app/judge/[type
 
 **Sections in the first version:** **History** (my sessions), **Library** (WODs and Exercises, read-only) and **Settings**. There is **no** "sessions I judged" list.
 
-**Adjustments only if the owner was the judge.** The registered judge is the local profile, so `approvedBy` is real. If the owner was the judged athlete, that session accepts no adjustments on this phone.
+**Every saved session can be adjusted, whatever the owner's role** (change `adjust-any-saved-session`; originally only when the owner had judged with a profile). `approvedBy` is the session's judge, never the athlete, and null when the judge has no id.
 
 **The adjustment window is only the result screen, once, right after finishing.** After leaving it, it cannot be reopened.
 
@@ -291,7 +291,7 @@ app/
   session/wod.tsx       removed by change start-from-library (B14 built it to pick a WOD; the Library is that list now)
   session/setup.tsx     ✅ done (B14) — role (judge / judged) · scan the other person's QR or anonymous · "won't be saved" banner
   session/run.tsx       ready → countdown → judging (today's app/judge/[id].tsx) + ✕ / Finish
-  session/result.tsx    score + splits + save banner · Adjust (only if owner = judge and saved)
+  session/result.tsx    score + splits + save banner · Adjust (any saved session)
   session/adjust.tsx    up to 3 packages of accepted no-reps (change no-rep-review; originally reps/targets, duration)
 ```
 
@@ -299,7 +299,7 @@ Flow: **Hub → Library → WOD detail → setup → run → result (→ adjust)
 
 Consequences:
 - **Foreign sessions appear on no screen:** they are stored on the judge's phone, cannot be seen or deleted, and are purged only on delivery (Storage & persistence). Together with the single adjustment window, **a judge only sees the result of what they judged on the result screen, right after finishing**.
-- **History** lists only sessions where the owner is the judged athlete; they are read-only and deletable, **with no adjustments** (the owner was not the judge).
+- **History** lists only sessions where the owner is the judged athlete; they are read-only and deletable, **with no adjusting** (the window closes with the result screen); packages saved there are applied.
 - **Result banners:** "saved in your history" (owner = judged), "saved on this phone; will be delivered to <alias> once sync exists" (foreign session) and "not saved" (anonymous judged athlete).
 - **Camera and QR:** scanning asks for camera permission when "Scan QR" is tapped; QR generation/reading libraries are to be chosen when implementing B10/B11.
 - **Style:** every new screen follows the `constants/theme.ts` tokens; only the judging screen aims to minimize looking at the phone.

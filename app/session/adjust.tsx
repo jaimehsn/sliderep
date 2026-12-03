@@ -6,7 +6,6 @@ import { useSQLiteContext } from 'expo-sqlite';
 
 import { colors, fonts } from '@/constants/theme';
 import { Screen } from '@/components/screen';
-import { useProfile } from '@/hooks/use-profile';
 import { LogEntry } from '@/components/judge/types';
 import { getSession, StoredSession } from '@/db/sessions';
 import { Workout, getWorkout } from '@/db/workouts';
@@ -24,7 +23,6 @@ const positionKey = (blockIdx: number, roundIdx: number, exIdx: number) => `${bl
 export default function AdjustScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const db = useSQLiteContext();
-  const { profile } = useProfile();
 
   const [loaded, setLoaded] = useState(false);
   const [session, setSession] = useState<StoredSession | null>(null);
@@ -89,8 +87,9 @@ export default function AdjustScreen() {
   };
 
   const savePackage = async () => {
-    if (pending.size === 0 || remaining <= 0 || !profile || !sessionId) return;
-    await addAdjustment(db, sessionId, toChanges(pending), profile.id);
+    if (pending.size === 0 || remaining <= 0 || !session) return;
+    // Approved by the session's judge, or by no one when the judge has no id.
+    await addAdjustment(db, session.id, toChanges(pending), session.judgeId);
     setPending(new Set());
     await load();
   };
