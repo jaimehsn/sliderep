@@ -227,7 +227,7 @@ describe('time cap (change for-time-cap)', () => {
   it('DUPLICATE keeps the cap', () => {
     const copy = draftFromWindow(configOf({ ...fran, minutes: '10' }).window, 'COPY') as ContinuousDraft;
     expect(copy.minutes).toBe('10');
-    expect((draftFromWindow(builtin('fran').window, 'FRAN') as ContinuousDraft).minutes).toBe('');
+    expect((draftFromWindow(builtin('fran').window, 'FRAN') as ContinuousDraft).minutes).toBeUndefined(); // no TIME CAP row (change editor-modifiers)
   });
 
   it('flags a zero cap and accepts none', () => {
@@ -237,8 +237,8 @@ describe('time cap (change for-time-cap)', () => {
 
   it('is dropped when picking another template', () => {
     const amrap = applyTemplate({ ...fran, minutes: '10' }, 'amrap') as ContinuousDraft;
-    expect(amrap.minutes).toBe('');
-    expect((applyTemplate(amrap, 'forTime') as ContinuousDraft).minutes).toBe('');
+    expect(amrap.minutes).toBeUndefined();
+    expect((applyTemplate(amrap, 'forTime') as ContinuousDraft).minutes).toBeUndefined();
   });
 });
 
@@ -458,9 +458,9 @@ describe('EMOM progression and stop (change emom-progressive-reps)', () => {
   it('new EMOM lines start with no increment and the stop off', () => {
     const fresh = addLine(emptyDraft('emom') as EmomDraft);
     expect(fresh.stopOnMiss).toBe(false);
-    expect(fresh.slots[0][0].increment).toBe('');
-    expect(addLineToSlot(fresh, 0).slots[0][1].increment).toBe('');
-    expect((applyTemplate(fran, 'emom') as EmomDraft).slots[0][0].increment).toBe('');
+    expect(fresh.slots[0][0].increment).toBeUndefined();
+    expect(addLineToSlot(fresh, 0).slots[0][1].increment).toBeUndefined();
+    expect((applyTemplate(fran, 'emom') as EmomDraft).slots[0][0].increment).toBeUndefined();
   });
 });
 
@@ -527,8 +527,8 @@ describe('rest fields (change rest-steps)', () => {
   });
 
   it('switching template starts both empty', () => {
-    expect(only(applyTemplate(tabata, 'forTime')).rest).toBe('');
-    expect((applyTemplate(rested, 'emom') as EmomDraft).work).toBe('');
+    expect(only(applyTemplate(tabata, 'forTime')).rest).toBeUndefined();
+    expect((applyTemplate(rested, 'emom') as EmomDraft).work).toBeUndefined();
   });
 });
 
@@ -569,7 +569,7 @@ describe('workouts of several blocks (change multi-block-workouts)', () => {
     expect(removeBlock(three, 0).scoringBlock).toBe(0); // the AMRAP moved to index 0
     expect(removeBlock(three, 2).scoringBlock).toBe(1);
     expect(removeBlock(three, 1).scoringBlock).toBe(0); // the scoring block itself removed
-    expect(removeBlock(three, 2).blocks[1].restAfter).toBe(''); // the new last block has no rest after it
+    expect(removeBlock(three, 2).blocks[1].restAfter).toBeUndefined(); // the new last block has no rest after it
     expect(removeBlock(emptyWorkoutDraft('x'), 0).blocks).toHaveLength(1);
   });
 
@@ -720,7 +720,8 @@ describe('MAX lines (change max-lines)', () => {
     const plain: EmomDraft = { ...box, slots: [[row('burpees', '8'), row('power-snatches', '5', { increment: '1' })]] };
     expect(setLineMax(plain, 0, true)).toBe(plain);
     const marked = setLineMax(plain, 1, true);
-    expect(marked.slots[0][1]).toMatchObject({ max: true, reps: '', increment: '' });
+    expect(marked.slots[0][1]).toMatchObject({ max: true, reps: '' });
+    expect(marked.slots[0][1].increment).toBeUndefined();
     expect('max' in setLineMax(marked, 1, false).slots[0][1]).toBe(false);
     expect(addLineToSlot(box, 0).slots[0].map((l) => l.exercise?.id ?? null)).toEqual(['row', 'burpees', null, 'power-snatches']);
   });
@@ -741,3 +742,73 @@ describe('MAX lines (change max-lines)', () => {
     }
   });
 });
+
+describe('optional settings are absent until added (change editor-modifiers)', () => {
+  const ROWS = [...V2_WORKOUTS, ...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS];
+  const continuous = (d: Draft) => d as ContinuousDraft;
+
+  it('opens a workout with only the settings it has', () => {
+    const fran = workoutDraftFromConfig(builtin('fran'), 'FRAN').blocks[0];
+    expect('restAfter' in fran).toBe(false);
+    const draft = continuous(fran.draft);
+    expect('minutes' in draft).toBe(false);
+    expect('rest' in draft.parts[0]).toBe(false);
+    expect(draft.parts[0].rows.some((r) => 'load' in r)).toBe(false);
+    const everyMinute = workoutDraftFromConfig(builtin('everyMinute'), 'E').blocks[0].draft as EmomDraft;
+    expect('work' in everyMinute).toBe(false);
+    expect(everyMinute.slots.flat().some((r) => 'increment' in r)).toBe(false);
+  });
+
+  it('opens set settings with their values', () => {
+    const rested = forTime({ rounds: '5', rest: '60', rows: [{ ...emptyLine(), exercise: ex('burpees'), reps: ['10'], load: '20 kg' }] }, '12');
+    const copy = continuous(draftFromWindow(configOf(rested).window, 'COPY'));
+    expect(copy.minutes).toBe('12');
+    expect(only(copy).rest).toBe('60');
+    expect(only(copy).rows[0].load).toBe('20 kg');
+  });
+
+  it('round-trips every fixture and built-in', () => {
+    for (const row of ROWS) {
+      const { config } = parseWorkoutRow(row, names);
+      const stored = workoutToStoredBlocks(workoutDraftFromConfig(config, 'COPY'));
+      expect(workoutToStoredBlocks(workoutDraftFromConfig(configOf2(stored), 'AGAIN'))).toEqual(stored);
+    }
+  });
+
+  it('saves an added but empty setting as none', () => {
+    const emptyAdded = forTime({ ...franPart, rest: ' ', rows: franPart.rows!.map((r) => ({ ...r, load: '' })) }, '');
+    expect(validateDraft(emptyAdded)).toEqual({});
+    const noLoad = forTime({ ...franPart, rows: franPart.rows!.map(({ load: _load, ...r }) => r) });
+    expect(draftToStoredBlock(emptyAdded)).toEqual(draftToStoredBlock(noLoad));
+    const emom: EmomDraft = {
+      ...(emptyDraft('emom', 'E') as EmomDraft),
+      intervals: '10',
+      work: '',
+      slots: [[{ ...emptyLine(), exercise: ex('burpees'), reps: '10', increment: '' }]],
+    };
+    expect(validateDraft(emom)).toEqual({});
+    expect(draftToStoredBlock(emom)).toEqual(draftToStoredBlock({ ...emom, work: undefined, slots: [[{ ...emom.slots[0][0], increment: undefined }]] }));
+    const two: WorkoutDraft = { name: 'TWO', scoringBlock: 0, blocks: [{ draft: fran, restAfter: '' }, { draft: fran }] };
+    expect(validateWorkoutDraft(two)).toEqual({});
+    expect('restAfterSeconds' in workoutToStoredBlocks(two)[0]).toBe(false);
+  });
+
+  it('turns a cap into the duration and back', () => {
+    const capped: ContinuousDraft = { ...continuous(emptyDraft('buyInCashOut')), minutes: '12' };
+    const amrap = setPartKind(capped, 2, 'amrap');
+    expect(amrap.minutes).toBe('12');
+    expect(setPartKind(amrap, 2, 'rounds').minutes).toBe('12');
+    // No cap: the AMRAP gets an empty duration, and an empty duration leaves no cap.
+    const plain = continuous(emptyDraft('buyInCashOut'));
+    const plainAmrap = setPartKind(plain, 2, 'amrap');
+    expect(plainAmrap.minutes).toBe('');
+    expect('minutes' in setPartKind(plainAmrap, 2, 'rounds')).toBe(false);
+    expect('minutes' in removePart(plainAmrap, 2)).toBe(false);
+    expect(removePart({ ...plainAmrap, minutes: '8' }, 2).minutes).toBe('8');
+  });
+});
+
+/** The config the app would run for stored blocks of a workout. */
+function configOf2(blocks: StoredWindowBlock[]): WodConfig {
+  return parseWorkoutRow({ id: 'draft', name: 'DRAFT', blocks: JSON.stringify(blocks), scoringBlock: 0 }, names).config;
+}

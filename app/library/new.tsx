@@ -174,23 +174,13 @@ export default function NewWorkoutScreen() {
               onChange={(draft) => setWorkout(updateBlock(workout, i, { draft }))}
               problems={blockProblems(problems, i)}
               exercises={exercises}
+              // REST AFTER: a block modifier on every block but the last (change editor-modifiers).
+              restAfter={i < workout.blocks.length - 1 ? {
+                value: block.restAfter,
+                onChange: (restAfter) => setWorkout(updateBlock(workout, i, { restAfter })),
+                problem: problems[`block:${i}:restAfter`],
+              } : undefined}
             />
-            {i < workout.blocks.length - 1 && (
-              <>
-                <View style={[styles.paramRow, styles.spaced]}>
-                  <Text style={styles.label}>REST AFTER (SEC)</Text>
-                  <TextInput
-                    value={block.restAfter}
-                    onChangeText={(restAfter) => setWorkout(updateBlock(workout, i, { restAfter }))}
-                    placeholder="NONE"
-                    placeholderTextColor={colors.mutedDim}
-                    keyboardType="number-pad"
-                    style={styles.numberInput}
-                  />
-                </View>
-                {problems[`block:${i}:restAfter`] && <Text style={styles.problem}>{problems[`block:${i}:restAfter`]}</Text>}
-              </>
-            )}
           </Fragment>
         ))}
 
@@ -304,26 +294,6 @@ const styles = StyleSheet.create({
     color: colors.accent,
     letterSpacing: 1,
     marginTop: 6,
-  },
-  paramRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    rowGap: 8,
-    marginTop: 8,
-  },
-  numberInput: {
-    minWidth: 56,
-    fontFamily: fonts.ui,
-    fontSize: 16,
-    color: colors.ink,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.hairlineStrong,
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-    marginLeft: 8,
-    marginRight: 8,
-    textAlign: 'center',
   },
   check: {
     fontFamily: fonts.ui,

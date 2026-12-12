@@ -6,6 +6,7 @@ import { ExercisePicker } from '@/components/editor/exercise-picker';
 import {
   MAX_REPS,
   TEMPLATES,
+  BlockDraft,
   ContinuousDraft,
   Draft,
   DraftProblems,
@@ -26,8 +27,6 @@ import {
   partProblems,
   removeLine,
   removePart,
-  setLineIncrement,
-  setLineMax,
   setLineReps,
   setLines,
   setPartKind,
@@ -37,6 +36,28 @@ import {
   updateLineFields,
   updatePart,
 } from '@/components/editor/draft';
+import {
+  MODIFIERS,
+  ModifierId,
+  addBlockModifier,
+  addLineModifier,
+  addPartModifier,
+  blockModifierOn,
+  blockModifierValue,
+  blockModifiers,
+  lineModifierOn,
+  lineModifierValue,
+  lineModifiers,
+  partModifierOn,
+  partModifierValue,
+  partModifiers,
+  removeBlockModifier,
+  removeLineModifier,
+  removePartModifier,
+  setBlockModifierValue,
+  setLineModifierValue,
+  setPartModifierValue,
+} from '@/components/editor/modifiers';
 import { colors, fonts } from '@/constants/theme';
 import type { Exercise } from '@/db/exercises';
 
@@ -47,22 +68,44 @@ const UNITS: RepUnit[] = ['m', 'cal', 's'];
 
 /**
  * One block of the workout editor (change multi-block-workouts): its template, its
- * parameters, and its lines with the exercise picker. A FOR TIME or AMRAP block is a
- * time setting plus parts (change shared-clock); with one part it looks as it always
- * did. `problems` are this block's own, keyed as `validateDraft` keys them.
+ * parameters, its modifiers and its lines with the exercise picker. A FOR TIME or
+ * AMRAP block is a time setting plus parts (change shared-clock); with one part it
+ * has no part header. `problems` are this block's own, keyed as `validateDraft` keys
+ * them. `restAfter`, given for every block but the last of several, is the block's
+ * REST AFTER modifier (change editor-modifiers), kept on the workout's block.
  */
 export function BlockEditor({
   draft,
   onChange,
   problems,
   exercises,
+  restAfter,
 }: {
   draft: Draft;
   onChange: (draft: Draft) => void;
   problems: DraftProblems;
   exercises: Exercise[];
+  restAfter?: { value: string | undefined; onChange: (value: string | undefined) => void; problem?: string };
 }) {
   const template = templateOf(draft);
+  // The block's modifiers act on the draft plus its REST AFTER; each change goes back to where it lives.
+  const block: BlockDraft = { draft, ...(restAfter?.value !== undefined ? { restAfter: restAfter.value } : {}) };
+  const applyBlock = (next: BlockDraft) => {
+    if (next.draft !== draft) onChange(next.draft);
+    if (restAfter && next.restAfter !== restAfter.value) restAfter.onChange(next.restAfter);
+  };
+  const blockProblem = (id: ModifierId): string | undefined =>
+    id === 'timeCap' ? problems.minutes : id === 'work' ? problems.work : id === 'restAfter' ? restAfter?.problem : undefined;
+  const blockEntries: ModifierEntry[] = blockModifiers(block, { restAfter: restAfter != null }).map((id) => ({
+    id,
+    on: blockModifierOn(block, id),
+    value: blockModifierValue(block, id),
+    setValue: (value) => applyBlock(setBlockModifierValue(block, id, value)),
+    add: () => applyBlock(addBlockModifier(block, id)),
+    remove: () => applyBlock(removeBlockModifier(block, id)),
+    problem: blockProblem(id),
+  }));
+
   return (
     <>
       {/* Template: fills the block's time setting and parts (change shared-clock). */}
@@ -79,12 +122,110 @@ export function BlockEditor({
         ))}
       </View>
       {draft.format === 'emom' ? (
-        <EmomEditor draft={draft} onChange={onChange} problems={problems} exercises={exercises} />
+        <EmomEditor draft={draft} onChange={onChange} problems={problems} exercises={exercises} blockEntries={blockEntries} />
       ) : (
-        <PartsEditor draft={draft} onChange={onChange} problems={problems} exercises={exercises} />
+        <PartsEditor draft={draft} onChange={onChange} problems={problems} exercises={exercises} blockEntries={blockEntries} />
       )}
     </>
   );
+}
+
+// ─── Modifiers (change editor-modifiers) ────────────────────────────────────
+
+/** One modifier at one level, bound to its draft: rows for the ones on, the menu for the rest. */
+type ModifierEntry = {
+  id: ModifierId;
+  on: boolean;
+  /** A number or text modifier's value. */
+  value?: string;
+  setValue: (value: string) => void;
+  add: () => void;
+  remove: () => void;
+  problem?: string;
+  /** EACH REP's own row content (amount and unit). */
+  content?: ReactNode;
+};
+
+/** The rows of the modifiers that are on, then "+ MODIFIER" with the others (none left: no menu). */
+function ModifierList({ entries, small = false }: { entries: ModifierEntry[]; small?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const on = entries.filter((e) => e.on);
+  const off = entries.filter((e) => !e.on);
+  const labelStyle = small ? styles.smallLabel : [styles.label, styles.modifierLabel];
+  return (
+    <>
+      {on.map((entry) => {
+        const { kind, rowLabel } = MODIFIERS[entry.id];
+        return (
+          <Fragment key={entry.id}>
+            <View style={styles.modifierRow}>
+              <Text style={labelStyle}>{rowLabel}</Text>
+              {entry.content}
+              {kind === 'number' && (
+                <TextInput
+                  value={entry.value ?? ''}
+                  onChangeText={entry.setValue}
+                  keyboardType="number-pad"
+                  style={styles.numberInput}
+                />
+              )}
+              {kind === 'text' && (
+                <TextInput
+                  value={entry.value ?? ''}
+                  onChangeText={entry.setValue}
+                  placeholder="E.G. 95/65 LB"
+                  placeholderTextColor={colors.mutedDim}
+                  autoCorrect={false}
+                  style={styles.textInput}
+                />
+              )}
+              <View style={styles.flex} />
+              <Pressable onPress={entry.remove} hitSlop={10}>
+                <Text style={styles.remove}>✕</Text>
+              </Pressable>
+            </View>
+            {entry.problem && <Text style={styles.problem}>{entry.problem}</Text>}
+          </Fragment>
+        );
+      })}
+      {off.length > 0 && (
+        <>
+          <Pressable onPress={() => setOpen(!open)} hitSlop={6}>
+            <Text style={small ? styles.addSmall : [styles.addSmall, styles.addModifier]}>{open ? '− MODIFIER' : '+ MODIFIER'}</Text>
+          </Pressable>
+          {open && (
+            <View style={styles.segments}>
+              {off.map((entry) => (
+                <Pressable
+                  key={entry.id}
+                  onPress={() => {
+                    entry.add();
+                    setOpen(false);
+                  }}
+                  style={({ pressed }) => [styles.unit, pressed && styles.pressed]}
+                >
+                  <Text style={styles.segmentText}>{MODIFIERS[entry.id].menuLabel}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/** A part's modifiers, bound to the part. */
+function partEntries(part: PartDraft, setPart: (part: PartDraft) => void, problems: DraftProblems): ModifierEntry[] {
+  return partModifiers(part).map((id) => ({
+    id,
+    on: partModifierOn(part, id),
+    value: partModifierValue(part, id),
+    setValue: (value) => setPart(setPartModifierValue(part, id, value)),
+    add: () => setPart(addPartModifier(part, id)),
+    remove: () => setPart(removePartModifier(part, id)),
+    problem: id === 'restBetweenRounds' ? problems.rest : undefined,
+  }));
 }
 
 // ─── FOR TIME / AMRAP: a time setting plus parts (change shared-clock) ─────
@@ -94,42 +235,42 @@ function PartsEditor({
   onChange,
   problems,
   exercises,
+  blockEntries,
 }: {
   draft: ContinuousDraft;
   onChange: (draft: Draft) => void;
   problems: DraftProblems;
   exercises: Exercise[];
+  blockEntries: ModifierEntry[];
 }) {
-  const amrap = endsInAmrap(draft);
-  const timeField = (
+  // A block ending in AMRAP has a required duration, a parameter; otherwise the time is the TIME CAP modifier.
+  const duration = endsInAmrap(draft) ? (
     <View style={styles.paramPair}>
-      <Text style={styles.label}>{amrap ? 'DURATION (MIN)' : 'TIME CAP (MIN)'}</Text>
+      <Text style={styles.label}>DURATION (MIN)</Text>
       <TextInput
-        value={draft.minutes}
+        value={draft.minutes ?? ''}
         onChangeText={(minutes) => onChange({ ...draft, minutes })}
-        placeholder={amrap ? undefined : 'NONE'}
-        placeholderTextColor={colors.mutedDim}
         keyboardType="number-pad"
         style={styles.numberInput}
       />
     </View>
-  );
+  ) : null;
+  const durationProblem = endsInAmrap(draft) ? problems.minutes : undefined;
   const setPart = (index: number, part: PartDraft) => onChange(updatePart(draft, index, part));
 
   if (draft.parts.length === 1) {
-    // One part: the FOR TIME or AMRAP editor as it always was, the time field in its row.
+    // One part: no part header, the block's and the part's modifiers together.
     const [part] = draft.parts;
     const own = partProblems(problems, 0);
     return (
       <>
         {part.kind === 'rounds' ? (
-          <RoundsParams part={part} onChange={(p) => setPart(0, p)} problems={own} timeField={timeField} timeProblem={problems.minutes} />
+          <RoundsParams part={part} onChange={(p) => setPart(0, p)} problems={own} />
         ) : (
-          <>
-            <View style={[styles.paramRow, styles.spaced]}>{timeField}</View>
-            {problems.minutes && <Text style={styles.problem}>{problems.minutes}</Text>}
-          </>
+          <View style={[styles.paramRow, styles.spaced]}>{duration}</View>
         )}
+        {durationProblem && <Text style={styles.problem}>{durationProblem}</Text>}
+        <ModifierList entries={[...blockEntries, ...partEntries(part, (p) => setPart(0, p), own)]} />
         <Text style={[styles.label, styles.spaced]}>EXERCISES</Text>
         <LinesEditor set={part} onChange={(p) => setPart(0, p)} problems={own} exercises={exercises} />
         <Pressable onPress={() => onChange(addPart(draft))} hitSlop={6}>
@@ -141,8 +282,9 @@ function PartsEditor({
 
   return (
     <>
-      <View style={[styles.paramRow, styles.spaced]}>{timeField}</View>
-      {problems.minutes && <Text style={styles.problem}>{problems.minutes}</Text>}
+      {duration && <View style={[styles.paramRow, styles.spaced]}>{duration}</View>}
+      {durationProblem && <Text style={styles.problem}>{durationProblem}</Text>}
+      <ModifierList entries={blockEntries} />
       {draft.parts.map((part, p) => {
         const own = partProblems(problems, p);
         return (
@@ -165,6 +307,7 @@ function PartsEditor({
             </View>
             {own.kind && <Text style={styles.problem}>{own.kind}</Text>}
             {part.kind === 'rounds' && <RoundsParams part={part} onChange={(next) => setPart(p, next)} problems={own} />}
+            <ModifierList entries={partEntries(part, (next) => setPart(p, next), own)} />
             <LinesEditor set={part} onChange={(next) => setPart(p, next)} problems={own} exercises={exercises} />
           </View>
         );
@@ -179,19 +322,15 @@ function PartsEditor({
   );
 }
 
-/** A ROUNDS part's ROUNDS and REST (SEC), with the block's time field between them when there is one part. */
+/** A ROUNDS part's parameter (ROUNDS) and editing aid ("same reps every round"). */
 function RoundsParams({
   part,
   onChange,
   problems,
-  timeField,
-  timeProblem,
 }: {
   part: RoundsPart;
   onChange: (part: RoundsPart) => void;
   problems: DraftProblems;
-  timeField?: ReactNode;
-  timeProblem?: string;
 }) {
   return (
     <>
@@ -203,23 +342,8 @@ function RoundsParams({
           keyboardType="number-pad"
           style={styles.numberInput}
         />
-        {timeField != null && <View style={styles.paramGap}>{timeField}</View>}
-        {/* Label and field kept together when the row wraps (change rest-steps). */}
-        <View style={[styles.paramPair, styles.paramGap]}>
-          <Text style={styles.label}>REST (SEC)</Text>
-          <TextInput
-            value={part.rest}
-            onChangeText={(rest) => onChange({ ...part, rest })}
-            placeholder="NONE"
-            placeholderTextColor={colors.mutedDim}
-            keyboardType="number-pad"
-            style={styles.numberInput}
-          />
-        </View>
       </View>
       {problems.rounds && <Text style={styles.problem}>{problems.rounds}</Text>}
-      {timeProblem && <Text style={styles.problem}>{timeProblem}</Text>}
-      {problems.rest && <Text style={styles.problem}>{problems.rest}</Text>}
       <Pressable
         onPress={() => onChange(setSameReps(part, !part.sameReps))}
         style={({ pressed }) => [styles.checkRow, pressed && styles.pressed]}
@@ -238,11 +362,13 @@ function EmomEditor({
   onChange,
   problems,
   exercises,
+  blockEntries,
 }: {
   draft: EmomDraft;
   onChange: (draft: Draft) => void;
   problems: DraftProblems;
   exercises: Exercise[];
+  blockEntries: ModifierEntry[];
 }) {
   // The interval's name (minute only at 60 s) and the total time once both fields are valid.
   const every = parseInterval(draft.every);
@@ -261,21 +387,12 @@ function EmomEditor({
           keyboardType="number-pad"
           style={styles.numberInput}
         />
-        <Text style={[styles.label, styles.paramGap]}>INTERVALS</Text>
-        <TextInput
-          value={draft.intervals}
-          onChangeText={(value) => onChange({ ...draft, intervals: value })}
-          keyboardType="number-pad"
-          style={styles.numberInput}
-        />
         {/* Label and field kept together when the row wraps (change rest-steps). */}
         <View style={[styles.paramPair, styles.paramGap]}>
-          <Text style={styles.label}>WORK (SEC)</Text>
+          <Text style={styles.label}>INTERVALS</Text>
           <TextInput
-            value={draft.work}
-            onChangeText={(work) => onChange({ ...draft, work })}
-            placeholder="ALL"
-            placeholderTextColor={colors.mutedDim}
+            value={draft.intervals}
+            onChangeText={(value) => onChange({ ...draft, intervals: value })}
             keyboardType="number-pad"
             style={styles.numberInput}
           />
@@ -285,14 +402,7 @@ function EmomEditor({
       {emomTotal != null && <Text style={[styles.label, styles.totalLine]}>TOTAL {emomTotal}</Text>}
       {problems.every && <Text style={styles.problem}>{problems.every}</Text>}
       {problems.intervals && <Text style={styles.problem}>{problems.intervals}</Text>}
-      {problems.work && <Text style={styles.problem}>{problems.work}</Text>}
-      <Pressable
-        onPress={() => onChange({ ...draft, stopOnMiss: !draft.stopOnMiss })}
-        style={({ pressed }) => [styles.checkRow, pressed && styles.pressed]}
-      >
-        <Text style={styles.check}>{draft.stopOnMiss ? '[x]' : '[ ]'}</Text>
-        <Text style={styles.checkLabel}>STOP AT FIRST MISSED INTERVAL</Text>
-      </Pressable>
+      <ModifierList entries={blockEntries} />
       <Text style={[styles.label, styles.spaced]}>{`${emomUnit} SEQUENCE (REPEATS)`}</Text>
       <LinesEditor set={draft} onChange={onChange} problems={problems} exercises={exercises} emomUnit={emomUnit} />
     </>
@@ -331,6 +441,36 @@ function LinesEditor<T extends LineSet>({
   const repsOf = (i: number): string =>
     part?.kind === 'rounds' ? forTimeReps(part, part.rows[i], 0) : part ? part.rows[i].reps : emom!.slots.flat()[i].reps;
 
+  // A line's modifiers (change editor-modifiers): EACH REP, LOAD, and on an EMOM `+/ROUND` and MAX.
+  const lineEntries = (i: number, line: LineFields): ModifierEntry[] =>
+    lineModifiers(set, i).map((id) => ({
+      id,
+      on: lineModifierOn(set, i, id),
+      value: lineModifierValue(set, i, id),
+      setValue: (value) => onChange(setLineModifierValue(set, i, id, value)),
+      add: () => onChange(addLineModifier(set, i, id)),
+      remove: () => onChange(removeLineModifier(set, i, id)),
+      content: id === 'eachRep' && line.repDescription ? (
+        <>
+          <TextInput
+            value={line.repDescription.amount}
+            onChangeText={(amount) => onChange(setRepDescription(set, i, { ...line.repDescription!, amount }))}
+            keyboardType="number-pad"
+            style={styles.numberInput}
+          />
+          {UNITS.map((unit) => (
+            <Pressable
+              key={unit}
+              onPress={() => onChange(setRepDescription(set, i, { ...line.repDescription!, unit }))}
+              style={[styles.unit, line.repDescription?.unit === unit && styles.segmentOn]}
+            >
+              <Text style={[styles.segmentText, line.repDescription?.unit === unit && styles.segmentTextOn]}>{unit}</Text>
+            </Pressable>
+          ))}
+        </>
+      ) : undefined,
+    }));
+
   return (
     <>
       {lines.map((line, i) => (
@@ -353,7 +493,7 @@ function LinesEditor<T extends LineSet>({
               </Pressable>
             </View>
 
-            {/* Reps */}
+            {/* Reps: per round, or one value; a MAX line has none (change max-lines). */}
             {perRound && part?.kind === 'rounds' ? (
               <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={styles.roundsRow}>
                 {Array.from({ length: rounds }, (_, r) => (
@@ -370,85 +510,21 @@ function LinesEditor<T extends LineSet>({
                 ))}
               </ScrollView>
             ) : (
-              <View style={styles.paramRow}>
-                {/* A MAX line has no reps or increment (change max-lines). */}
-                {!emom?.slots.flat()[i].max && (
-                  <>
-                    <Text style={styles.smallLabel}>REPS</Text>
-                    <TextInput
-                      value={repsOf(i)}
-                      onChangeText={(value) => onChange(setLineReps(set, i, value))}
-                      keyboardType="number-pad"
-                      maxLength={REPS_DIGITS}
-                      style={styles.numberInput}
-                    />
-                  </>
-                )}
-                {emom && !emom.slots.flat()[i].max && (
-                  <>
-                    <Text style={[styles.smallLabel, styles.paramGap]}>+/ROUND</Text>
-                    <TextInput
-                      value={emom.slots.flat()[i].increment}
-                      onChangeText={(value) => onChange(setLineIncrement(emom, i, value) as T)}
-                      placeholder="0"
-                      placeholderTextColor={colors.mutedDim}
-                      keyboardType="number-pad"
-                      style={styles.numberInput}
-                    />
-                  </>
-                )}
-                {/* Only an interval's last line may be MAX (change max-lines). */}
-                {emom && emomPos[i].last && (
-                  <Pressable
-                    onPress={() => onChange(setLineMax(emom, i, !emom.slots.flat()[i].max) as T)}
-                    hitSlop={6}
-                    style={({ pressed }) => [styles.maxToggle, !emom.slots.flat()[i].max && styles.paramGap, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.check}>{emom.slots.flat()[i].max ? '[x]' : '[ ]'}</Text>
-                    <Text style={styles.checkLabel}>MAX</Text>
-                  </Pressable>
-                )}
-              </View>
+              !emom?.slots.flat()[i].max && (
+                <View style={styles.paramRow}>
+                  <Text style={styles.smallLabel}>REPS</Text>
+                  <TextInput
+                    value={repsOf(i)}
+                    onChangeText={(value) => onChange(setLineReps(set, i, value))}
+                    keyboardType="number-pad"
+                    maxLength={REPS_DIGITS}
+                    style={styles.numberInput}
+                  />
+                </View>
+              )
             )}
 
-            {/* Rep description */}
-            {line.repDescription ? (
-              <View style={styles.paramRow}>
-                <Text style={styles.smallLabel}>EACH REP</Text>
-                <TextInput
-                  value={line.repDescription.amount}
-                  onChangeText={(amount) => onChange(setRepDescription(set, i, { ...line.repDescription!, amount }))}
-                  keyboardType="number-pad"
-                  style={styles.numberInput}
-                />
-                {UNITS.map((unit) => (
-                  <Pressable
-                    key={unit}
-                    onPress={() => onChange(setRepDescription(set, i, { ...line.repDescription!, unit }))}
-                    style={[styles.unit, line.repDescription?.unit === unit && styles.segmentOn]}
-                  >
-                    <Text style={[styles.segmentText, line.repDescription?.unit === unit && styles.segmentTextOn]}>{unit}</Text>
-                  </Pressable>
-                ))}
-                <Pressable onPress={() => onChange(setRepDescription(set, i, null))} hitSlop={10}>
-                  <Text style={styles.remove}>✕</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <Pressable onPress={() => onChange(setRepDescription(set, i, { amount: '', unit: 'm' }))} hitSlop={6}>
-                <Text style={styles.addSmall}>+ REP DESCRIPTION (M / CAL / S)</Text>
-              </Pressable>
-            )}
-
-            {/* Load */}
-            <TextInput
-              value={line.load}
-              onChangeText={(load) => update(i, { load })}
-              placeholder="LOAD (OPTIONAL), E.G. 95/65 LB"
-              placeholderTextColor={colors.mutedDim}
-              autoCorrect={false}
-              style={styles.loadInput}
-            />
+            <ModifierList entries={lineEntries(i, line)} small />
 
             {problems[`line:${i}`] && <Text style={styles.problem}>{problems[`line:${i}`]}</Text>}
           </View>
@@ -580,10 +656,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 12,
   },
-  maxToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   check: {
     fontFamily: fonts.ui,
     fontSize: 12,
@@ -653,15 +725,33 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     marginTop: 10,
   },
-  loadInput: {
+  // A modifier's row (change editor-modifiers): label, value, ✕; wraps like the parameter rows.
+  modifierRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    rowGap: 8,
+    marginTop: 10,
+  },
+  modifierLabel: {
+    marginRight: 8,
+  },
+  textInput: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 120,
     fontFamily: fonts.ui,
     fontSize: 12,
     color: colors.inkDim,
     letterSpacing: 1,
     borderBottomWidth: 1,
-    borderBottomColor: colors.hairline,
+    borderBottomColor: colors.hairlineStrong,
     paddingVertical: 4,
-    marginTop: 8,
+    paddingHorizontal: 6,
+    marginLeft: 8,
+  },
+  addModifier: {
+    marginTop: 14,
   },
   addBtn: {
     borderWidth: 1,

@@ -367,6 +367,26 @@ Goal: the owner can write any reps-scored metcon, with movements and several blo
    - ✅ **C2c** (`rest-steps`): a For Time rest between rounds (clock never stops, TIME and cap include it) and an EMOM work time per interval (Tabata), REST shown with its countdown, gestures ignored and a cue at each rest change; REST (SEC) / WORK (SEC) in the editor.
    - ✅ **C2d** (`multi-block-workouts`): workouts of several blocks in any order (buy-in / cash-out, two AMRAPs with a rest), an optional rest after each block but the last, one scoring block; "BLOCK n/N" and a cue at each block change while judging, splits grouped per block with block-local times, targets adjustable in any block and the duration only in the last; "+ BLOCK", REST AFTER (SEC) and SCORES in the editor.
 
+### Modifiers plan
+
+Agreed 2026-12-05. The editor separates three kinds of setting:
+
+- **Parameter:** required, shapes the content: exercise, reps, rounds, an AMRAP's duration, EVERY, INTERVALS.
+- **Modifier:** optional, changes how a block, part or line is run, scored or described. It is shown only once added, from a "+ MODIFIER" menu at each level that offers only what applies there. Today's modifiers:
+  - block: TIME CAP, WORK, STOP AT FIRST MISSED INTERVAL, REST AFTER;
+  - part: REST BETWEEN ROUNDS;
+  - line: EACH REP, LOAD, `+/ROUND`, MAX.
+- **Editing aid:** the template, "same reps every round".
+
+Modifiers stay the optional stored fields they already were; there is no generic modifier list in the stored workout. Changes, in order:
+
+1. `editor-modifiers`: the editor only. Modifier rows and menus, `components/editor/modifiers.ts` as the one catalog. No engine, stored-shape, golden or presentation change.
+2. `amrap-round-rest`: a REST BETWEEN ROUNDS modifier on AMRAP parts. As with a For Time rest, the clock never stops, so the rest uses AMRAP time.
+3. `rest-window`: a rest at a fixed clock time on a continuous block. It is a phase of the clock, and the position is kept. The block's duration is wall-clock time, and the editor shows the TOTAL.
+4. `summed-score`: SCORES becomes a checkbox per block. With two or more marked, the score is the total valid reps of those blocks. This brings back, as an option, the sum E3 dropped.
+
+Noted for later: a per-part time cap, and an AMRAP ladder (an increment per round).
+
 ### Out of scope for now
 
 Undo last rep, tests, iOS / store release, volume buttons as rep / no-rep (B5, dropped).

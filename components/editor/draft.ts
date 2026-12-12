@@ -17,49 +17,52 @@ export type LineFields = {
   exercise: DraftExercise | null;
   /** Rep description ("500 m"); null when the line has none. */
   repDescription: { amount: string; unit: RepUnit } | null;
-  /** Free text, '' for none. */
-  load: string;
+  /** LOAD modifier (change editor-modifiers): free text; absent when not added, '' when added but empty. */
+  load?: string;
 };
 
 /** Rounds row: reps per round, or `reps[0]` for every round while `sameReps` is on. */
 export type ForTimeRow = LineFields & { reps: string[] };
 export type RepsRow = LineFields & { reps: string };
 /**
- * EMOM row: `increment` is the reps added each time its interval comes round, '' meaning 0
- * (change emom-progressive-reps). `max`: a MAX line (change max-lines), only an interval's
- * last line; its reps and increment are ignored.
+ * EMOM row: `increment` (the `+/ROUND` modifier) is the reps added each time its interval
+ * comes round, absent or '' meaning 0 (change emom-progressive-reps). `max`: a MAX line
+ * (change max-lines), only an interval's last line; it has no reps or increment.
  */
-export type EmomRow = RepsRow & { increment: string; max?: boolean };
+export type EmomRow = RepsRow & { increment?: string; max?: boolean };
 
 /**
  * A part of a FOR TIME or AMRAP block (change shared-clock). ROUNDS: a For Time's
  * content — `rounds` (1 is a buy-in, cash-out or chipper), "same reps", `rest`
- * between its rounds in seconds ('' for none, change rest-steps) and its rows.
+ * between its rounds in seconds (change rest-steps; the REST BETWEEN ROUNDS modifier,
+ * absent when not added and '' when added but empty, both meaning none) and its rows.
  * AMRAP: lines with fixed reps, repeated until the block's time ends; only last.
  */
-export type RoundsPart = { kind: 'rounds'; rounds: string; sameReps: boolean; rest: string; rows: ForTimeRow[] };
+export type RoundsPart = { kind: 'rounds'; rounds: string; sameReps: boolean; rest?: string; rows: ForTimeRow[] };
 export type AmrapPart = { kind: 'amrap'; rows: RepsRow[] };
 export type PartDraft = RoundsPart | AmrapPart;
 
 /**
  * A block with one clock and its parts (change shared-clock). `minutes`: the block's
- * time in whole minutes — its cap ('' for none, change for-time-cap) when no part is
- * an AMRAP, its required duration when the last part is.
+ * time in whole minutes — its TIME CAP modifier (change for-time-cap; absent when not
+ * added, '' when added but empty) when no part is an AMRAP, its required duration
+ * (a parameter, read as `minutes ?? ''`) when the last part is.
  */
-export type ContinuousDraft = { format: 'continuous'; name: string; minutes: string; parts: PartDraft[] };
+export type ContinuousDraft = { format: 'continuous'; name: string; minutes?: string; parts: PartDraft[] };
 /**
  * `every`: interval length in seconds (10–600); `intervals`: how many (change emom-interval-length).
  * `slots`: the interval sequence, each a non-empty list of lines done in order (change
  * emom-multi-exercise-intervals). Line helpers take the flat index into `slots.flat()`.
  * `stopOnMiss`: end at the first missed interval (change emom-progressive-reps).
- * `work`: work time per interval in seconds, the rest of it is rest, '' for none (change rest-steps).
+ * `work`: work time per interval in seconds, the rest of it is rest (change rest-steps; the WORK
+ * modifier, absent when not added and '' when added but empty, both meaning none).
  */
 export type EmomDraft = {
   format: 'emom';
   name: string;
   every: string;
   intervals: string;
-  work: string;
+  work?: string;
   stopOnMiss: boolean;
   slots: EmomRow[][];
 };
@@ -84,11 +87,11 @@ export const TEMPLATES: { id: TemplateId; label: string }[] = [
 ];
 
 export function emptyLine(): LineFields {
-  return { exercise: null, repDescription: null, load: '' };
+  return { exercise: null, repDescription: null };
 }
 
 function roundsPart(rounds = '1'): RoundsPart {
-  return { kind: 'rounds', rounds, sameReps: true, rest: '', rows: [] };
+  return { kind: 'rounds', rounds, sameReps: true, rows: [] };
 }
 
 function amrapPart(): AmrapPart {
@@ -96,11 +99,11 @@ function amrapPart(): AmrapPart {
 }
 
 function emomRow(max = false): EmomRow {
-  return { ...emptyLine(), reps: '', increment: '', ...(max ? { max: true } : {}) };
+  return { ...emptyLine(), reps: '', ...(max ? { max: true } : {}) };
 }
 
 export function emptyDraft(template: TemplateId, name = ''): Draft {
-  if (template === 'emom') return { format: 'emom', name, every: '60', intervals: '', work: '', stopOnMiss: false, slots: [] };
+  if (template === 'emom') return { format: 'emom', name, every: '60', intervals: '', stopOnMiss: false, slots: [] };
   // The box's "AMRAP" (change max-lines): every 3:00 × 5, 2:00 of work, a buy-in then a MAX line.
   if (template === 'everyBuyInMax') {
     return { format: 'emom', name, every: '180', intervals: '5', work: '120', stopOnMiss: false, slots: [[emomRow(), emomRow(), emomRow(true)]] };
@@ -110,7 +113,7 @@ export function emptyDraft(template: TemplateId, name = ''): Draft {
     template === 'amrap' ? [amrapPart()] :
     template === 'buyInCashOut' ? [roundsPart(), roundsPart(''), roundsPart()] :
     [roundsPart(), amrapPart()];
-  return { format: 'continuous', name, minutes: '', parts };
+  return { format: 'continuous', name, parts };
 }
 
 /** The template a block still matches, or null once its parts were changed into another shape. */
@@ -145,14 +148,18 @@ export function draftLines(draft: Draft): LineFields[] {
  */
 export function applyTemplate(draft: Draft, template: TemplateId): Draft {
   if (templateOf(draft) === template) return draft;
-  const lines = draftLines(draft).map(({ exercise, repDescription, load }) => ({ exercise, repDescription, load }));
+  const lines = draftLines(draft).map(({ exercise, repDescription, load }): LineFields => ({
+    exercise,
+    repDescription,
+    ...(load !== undefined ? { load } : {}),
+  }));
   const next = emptyDraft(template, draft.name);
   // EVERY + BUY-IN + MAX: the lines are its one interval's buy-in, before a new MAX line (change max-lines).
   if (template === 'everyBuyInMax' && next.format === 'emom' && lines.length > 0) {
-    return { ...next, slots: [[...lines.map((l) => ({ ...l, reps: '', increment: '' })), emomRow(true)]] };
+    return { ...next, slots: [[...lines.map((l) => ({ ...l, reps: '' })), emomRow(true)]] };
   }
   if (template === 'everyBuyInMax') return next;
-  if (next.format === 'emom') return { ...next, slots: lines.map((l) => [{ ...l, reps: '', increment: '' }]) };
+  if (next.format === 'emom') return { ...next, slots: lines.map((l) => [{ ...l, reps: '' }]) };
   const main = mainPart(template);
   return {
     ...next,
@@ -178,10 +185,24 @@ export function addPart(draft: ContinuousDraft): ContinuousDraft {
   return { ...draft, parts: [...draft.parts.slice(0, at), roundsPart(), ...draft.parts.slice(at)] };
 }
 
+/**
+ * Keeps the block's time value across a change of its last part (change editor-modifiers):
+ * ending in AMRAP, it is the required duration (`minutes ?? ''`); no longer ending in
+ * AMRAP, an empty duration leaves no TIME CAP, and a set one becomes the cap.
+ */
+function keepTimeSetting(before: ContinuousDraft, after: ContinuousDraft): ContinuousDraft {
+  if (endsInAmrap(after)) return { ...after, minutes: after.minutes ?? '' };
+  if (endsInAmrap(before) && (after.minutes ?? '').trim() === '') {
+    const { minutes: _minutes, ...rest } = after;
+    return rest;
+  }
+  return after;
+}
+
 /** Removes a part, never the only one. */
 export function removePart(draft: ContinuousDraft, index: number): ContinuousDraft {
   if (draft.parts.length <= 1) return draft;
-  return { ...draft, parts: draft.parts.filter((_, i) => i !== index) };
+  return keepTimeSetting(draft, { ...draft, parts: draft.parts.filter((_, i) => i !== index) });
 }
 
 export function updatePart(draft: ContinuousDraft, index: number, part: PartDraft): ContinuousDraft {
@@ -195,7 +216,7 @@ export function setPartKind(draft: ContinuousDraft, index: number, kind: PartDra
   const next: PartDraft = part.kind === 'rounds'
     ? { kind: 'amrap', rows: part.rows.map((row) => ({ ...row, reps: row.reps[0] ?? '' })) }
     : { ...roundsPart(), rows: part.rows.map((row) => ({ ...row, reps: [row.reps] })) };
-  return updatePart(draft, index, next);
+  return keepTimeSetting(draft, updatePart(draft, index, next));
 }
 
 // ─── Lines (of one part, or of an EMOM's sequence) ──────────────────────────
@@ -217,7 +238,7 @@ function mapLine<T extends LineSet>(set: T, index: number, fn: <R extends LineFi
 
 /** Appends an empty line (no exercise yet): a new interval on an EMOM. */
 export function addLine<T extends LineSet>(set: T): T {
-  if (isEmom(set)) return { ...set, slots: [...set.slots, [{ ...emptyLine(), reps: '', increment: '' }]] };
+  if (isEmom(set)) return { ...set, slots: [...set.slots, [emomRow()]] };
   const part = set as PartDraft;
   return (part.kind === 'rounds'
     ? { ...part, rows: [...part.rows, { ...emptyLine(), reps: [''] }] }
@@ -251,7 +272,8 @@ export function setLineMax(draft: EmomDraft, index: number, on: boolean): EmomDr
   if (on && !isLastInSlot(draft, index)) return draft;
   return {
     ...draft,
-    slots: mapEmomLine(draft.slots, index, ({ max: _max, ...row }) => (on ? { ...row, reps: '', increment: '', max: true } : row)),
+    slots: mapEmomLine(draft.slots, index, ({ max: _max, increment, ...row }) =>
+      on ? { ...row, reps: '', max: true } : { ...row, ...(increment !== undefined ? { increment } : {}) }),
   };
 }
 
@@ -303,8 +325,8 @@ export function setLineReps<T extends LineSet>(set: T, index: number, value: str
   };
 }
 
-/** EMOM: sets the increment of the line at flat index `index` (change emom-progressive-reps). */
-export function setLineIncrement(draft: EmomDraft, index: number, value: string): EmomDraft {
+/** EMOM: sets the increment of the line at flat index `index` (change emom-progressive-reps); undefined removes the `+/ROUND` modifier. */
+export function setLineIncrement(draft: EmomDraft, index: number, value: string | undefined): EmomDraft {
   return { ...draft, slots: mapEmomLine(draft.slots, index, (row) => ({ ...row, increment: value })) };
 }
 
@@ -400,8 +422,8 @@ function validatePart(part: PartDraft, last: boolean): DraftProblems {
   }
   const rounds = parseCount(part.rounds);
   if (rounds == null) problems.rounds = 'Rounds must be 1 or more';
-  if (part.rest.trim() !== '') {
-    const rest = parseCount(part.rest);
+  if ((part.rest ?? '').trim() !== '') {
+    const rest = parseCount(part.rest ?? '');
     if (rest == null || rest > 600) problems.rest = 'Rest must be 1 to 600 seconds';
     else if (rounds != null && rounds < 2) problems.rest = 'Rest needs 2 rounds or more';
   }
@@ -419,8 +441,8 @@ export function validateDraft(draft: Draft): DraftProblems {
 
   if (draft.format === 'continuous') {
     if (endsInAmrap(draft)) {
-      if (parseCount(draft.minutes) == null) problems.minutes = 'Minutes must be 1 or more';
-    } else if (draft.minutes.trim() !== '' && parseCount(draft.minutes) == null) {
+      if (parseCount(draft.minutes ?? '') == null) problems.minutes = 'Minutes must be 1 or more';
+    } else if ((draft.minutes ?? '').trim() !== '' && parseCount(draft.minutes ?? '') == null) {
       problems.minutes = 'Time cap must be 1 or more';
     }
     draft.parts.forEach((part, p) => {
@@ -435,15 +457,15 @@ export function validateDraft(draft: Draft): DraftProblems {
   const every = parseInterval(draft.every);
   if (every == null) problems.every = 'Interval must be 10 to 600 seconds';
   if (parseCount(draft.intervals) == null) problems.intervals = 'Intervals must be 1 or more';
-  if (draft.work.trim() !== '') {
-    const work = parseCount(draft.work);
+  if ((draft.work ?? '').trim() !== '') {
+    const work = parseCount(draft.work ?? '');
     if (work == null || (every != null && work >= every)) problems.work = 'Work must be 1 or more and shorter than EVERY';
   }
   draft.slots.flat().forEach((line, i) => {
     // A MAX line has no reps or increment to check (change max-lines).
     const problem = line.max
       ? lineProblem(line, [])
-      : lineProblem(line, [line.reps]) ?? (parseIncrement(line.increment) == null ? 'Increment must be 0 or more' : null);
+      : lineProblem(line, [line.reps]) ?? (parseIncrement(line.increment ?? '') == null ? 'Increment must be 0 or more' : null);
     if (problem) problems[`line:${i}`] = problem;
   });
   return problems;
@@ -465,7 +487,7 @@ function toStoredLine(line: LineFields, target: number): StoredLine {
   if (line.repDescription) {
     stored.repDescription = { amount: count(line.repDescription.amount), unit: line.repDescription.unit };
   }
-  const load = line.load.trim();
+  const load = (line.load ?? '').trim();
   if (load !== '') stored.load = load;
   return stored;
 }
@@ -482,7 +504,7 @@ function toStoredStructure(part: PartDraft): StoredStructure {
   return {
     kind: 'rounds',
     rounds: Array.from({ length: rounds }, (_, r) => part.rows.map((row) => toStoredLine(row, count(forTimeReps(part, row, r))))),
-    ...(part.rest.trim() !== '' ? { restSeconds: count(part.rest) } : {}),
+    ...((part.rest ?? '').trim() !== '' ? { restSeconds: count(part.rest ?? '') } : {}),
   };
 }
 
@@ -493,7 +515,7 @@ function toStoredStructure(part: PartDraft): StoredStructure {
 export function draftToStoredBlock(draft: Draft): StoredWindowBlock {
   if (draft.format === 'continuous') {
     return {
-      clock: { kind: 'continuous', ...(draft.minutes.trim() !== '' ? { limitSeconds: count(draft.minutes) * 60 } : {}) },
+      clock: { kind: 'continuous', ...((draft.minutes ?? '').trim() !== '' ? { limitSeconds: count(draft.minutes ?? '') * 60 } : {}) },
       structures: draft.parts.map(toStoredStructure),
     };
   }
@@ -504,7 +526,7 @@ export function draftToStoredBlock(draft: Draft): StoredWindowBlock {
       kind: 'intervals',
       everySeconds: every,
       count: count(draft.intervals),
-      ...(draft.work.trim() !== '' ? { workSeconds: count(draft.work) } : {}),
+      ...((draft.work ?? '').trim() !== '' ? { workSeconds: count(draft.work ?? '') } : {}),
       ...(draft.stopOnMiss ? { stopOnMiss: true } : {}),
     },
     intervals: draft.slots.map((slot) => slot.map((row) => {
@@ -514,7 +536,7 @@ export function draftToStoredBlock(draft: Draft): StoredWindowBlock {
         return { ...line, max: true as const };
       }
       const stored = toStoredLine(row, count(row.reps));
-      const increment = parseIncrement(row.increment);
+      const increment = parseIncrement(row.increment ?? '');
       if (increment) stored.increment = increment;
       return stored;
     })),
@@ -529,7 +551,7 @@ function toLineFields(line: WodLine): LineFields {
     repDescription: line.repDescription
       ? { amount: String(line.repDescription.amount), unit: line.repDescription.unit }
       : null,
-    load: line.load ?? '',
+    ...(line.load ? { load: line.load } : {}),
   };
 }
 
@@ -546,13 +568,13 @@ export function draftFromWindow(window: Window, name: string): Draft {
       name,
       every: String(clock.everySeconds),
       intervals: String(clock.count),
-      work: clock.workSeconds ? String(clock.workSeconds) : '',
+      ...(clock.workSeconds ? { work: String(clock.workSeconds) } : {}),
       stopOnMiss: clock.stopOnMiss ?? false,
       slots: window.intervals.map((entry) => entry.flatMap((s) => (s.kind === 'once' ? s.lines : [])).map((line) => ({
         ...toLineFields(line),
         ...(line.max
-          ? { reps: '', increment: '', max: true }
-          : { reps: String(line.target), increment: line.increment ? String(line.increment) : '' }),
+          ? { reps: '', max: true }
+          : { reps: String(line.target), ...(line.increment ? { increment: String(line.increment) } : {}) }),
       }))),
     };
   }
@@ -560,7 +582,7 @@ export function draftFromWindow(window: Window, name: string): Draft {
   return {
     format: 'continuous',
     name,
-    minutes: limit ? String(limit / 60) : '',
+    ...(limit ? { minutes: String(limit / 60) } : {}),
     parts: window.structures.map((structure): PartDraft => {
       if (structure.kind === 'cycle') {
         return { kind: 'amrap', rows: structure.lines.map((line) => ({ ...toLineFields(line), reps: String(line.target) })) };
@@ -581,7 +603,7 @@ export function draftFromWindow(window: Window, name: string): Draft {
         kind: 'rounds',
         rounds: String(lines.length),
         sameReps,
-        rest: structure.restSeconds ? String(structure.restSeconds) : '',
+        ...(structure.restSeconds ? { rest: String(structure.restSeconds) } : {}),
         rows: sameReps ? rows.map((row) => ({ ...row, reps: [row.reps[0]] })) : rows,
       };
     }),
@@ -591,18 +613,20 @@ export function draftFromWindow(window: Window, name: string): Draft {
 // ─── Workouts of several blocks (change multi-block-workouts) ───────────────
 //
 // A workout is a list of block drafts: each block is a `Draft` with its own
-// `name` left empty (the workout's name is kept once, here), plus the rest after it.
+// `name` left empty (the workout's name is kept once, here), plus the rest after it:
+// the REST AFTER modifier (change editor-modifiers), absent when not added and '' when
+// added but empty, both meaning none; never on the last block.
 
-export type BlockDraft = { draft: Draft; restAfter: string };
+export type BlockDraft = { draft: Draft; restAfter?: string };
 export type WorkoutDraft = { name: string; scoringBlock: number; blocks: BlockDraft[] };
 
 export function emptyWorkoutDraft(name = ''): WorkoutDraft {
-  return { name, scoringBlock: 0, blocks: [{ draft: emptyDraft('forTime'), restAfter: '' }] };
+  return { name, scoringBlock: 0, blocks: [{ draft: emptyDraft('forTime') }] };
 }
 
 /** Adds a FOR TIME block at the end. */
 export function addBlock(workout: WorkoutDraft): WorkoutDraft {
-  return { ...workout, blocks: [...workout.blocks, { draft: emptyDraft('forTime'), restAfter: '' }] };
+  return { ...workout, blocks: [...workout.blocks, { draft: emptyDraft('forTime') }] };
 }
 
 /** Removes a block (never the only one); the scoring block stays where it was, or moves to block 0 if it was removed. */
@@ -610,7 +634,8 @@ export function removeBlock(workout: WorkoutDraft, index: number): WorkoutDraft 
   if (workout.blocks.length <= 1) return workout;
   const blocks = workout.blocks.filter((_, i) => i !== index);
   // The new last block has no rest after it.
-  blocks[blocks.length - 1] = { ...blocks[blocks.length - 1], restAfter: '' };
+  const { restAfter: _restAfter, ...last } = blocks[blocks.length - 1];
+  blocks[blocks.length - 1] = last;
   const s = workout.scoringBlock;
   return { ...workout, blocks, scoringBlock: s === index ? 0 : s > index ? s - 1 : s };
 }
@@ -638,7 +663,7 @@ export function validateWorkoutDraft(workout: WorkoutDraft): DraftProblems {
     for (const [key, problem] of Object.entries(validateDraft(draft))) {
       if (key !== 'name') problems[`block:${i}:${key}`] = problem;
     }
-    if (i < workout.blocks.length - 1 && restAfter.trim() !== '') {
+    if (i < workout.blocks.length - 1 && restAfter !== undefined && restAfter.trim() !== '') {
       const rest = parseCount(restAfter);
       if (rest == null || rest > 600) problems[`block:${i}:restAfter`] = 'Rest must be 1 to 600 seconds';
     }
@@ -658,7 +683,7 @@ export function blockProblems(problems: DraftProblems, index: number): DraftProb
 export function workoutToStoredBlocks(workout: WorkoutDraft): StoredWindowBlock[] {
   return workout.blocks.map(({ draft, restAfter }, i) => {
     const block = draftToStoredBlock(draft);
-    const rest = i < workout.blocks.length - 1 ? parseCount(restAfter) : null;
+    const rest = i < workout.blocks.length - 1 && restAfter !== undefined ? parseCount(restAfter) : null;
     return rest != null ? { ...block, restAfterSeconds: rest } : block;
   });
 }
@@ -666,14 +691,14 @@ export function workoutToStoredBlocks(workout: WorkoutDraft): StoredWindowBlock[
 /** The workout draft a workout opens as for DUPLICATE: every block, its rest and the scoring block. */
 export function workoutDraftFromConfig(config: WodConfig, name: string): WorkoutDraft {
   if (!isSequence(config)) {
-    return { name, scoringBlock: 0, blocks: [{ draft: draftFromWindow(config.window, ''), restAfter: '' }] };
+    return { name, scoringBlock: 0, blocks: [{ draft: draftFromWindow(config.window, '') }] };
   }
   return {
     name,
     scoringBlock: config.scoringBlock,
     blocks: config.parts.map((part, i) => ({
       draft: draftFromWindow(part.window, ''),
-      restAfter: config.restAfter[i] > 0 ? String(config.restAfter[i]) : '',
+      ...(config.restAfter[i] > 0 ? { restAfter: String(config.restAfter[i]) } : {}),
     })),
   };
 }
