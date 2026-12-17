@@ -122,8 +122,8 @@ export type IntervalClock = {
 export type Structure =
   /** One entry per round, each its lines (Chipper: one round, each line a station); optional rest between rounds (change rest-steps). */
   | { kind: 'rounds'; rounds: WodLine[][]; restSeconds?: number }
-  /** The same lines round after round until the clock ends it (AMRAP). */
-  | { kind: 'cycle'; lines: WodLine[] }
+  /** The same lines round after round until the clock ends it (AMRAP); optional rest between rounds (change amrap-round-rest). */
+  | { kind: 'cycle'; lines: WodLine[]; restSeconds?: number }
   /** Lines done once, in order; the last takes any extra reps (an EMOM interval). */
   | { kind: 'once'; lines: WodLine[] };
 
@@ -230,22 +230,23 @@ function windowSeconds(window: Window): number {
   return window.clock.limitSeconds ?? 0;
 }
 
-/** A one-part 'rounds' window's rest between rounds — what its description and duration line show. */
+/** A one-part 'rounds' or 'cycle' window's rest between rounds — what its description and duration line show (cycle: change amrap-round-rest). */
 function restBetweenRounds(window: Window): number | undefined {
   if (isIntervalWindow(window) || window.structures.length !== 1) return undefined;
   const s = window.structures[0];
-  return s.kind === 'rounds' ? s.restSeconds : undefined;
+  return s.kind === 'rounds' || s.kind === 'cycle' ? s.restSeconds : undefined;
 }
 
 /**
  * The rest before path round `roundIdx` starts (change rest-steps): its part's rest
- * between rounds, when it isn't the part's first round — none between parts (change shared-clock).
+ * between rounds, when it isn't the part's first round — none between parts (change
+ * shared-clock). A cycle's rounds count from its own start (change amrap-round-rest).
  */
 function restBefore(window: Window, roundIdx: number): number | undefined {
-  if (isIntervalWindow(window) || roundIdx >= roundsOf(window).length) return undefined;
+  if (isIntervalWindow(window)) return undefined;
   const { partIdx, round } = partAtRound(window, roundIdx);
   const s = window.structures[partIdx];
-  return s.kind === 'rounds' && round > 0 ? s.restSeconds : undefined;
+  return (s.kind === 'rounds' || s.kind === 'cycle') && round > 0 ? s.restSeconds : undefined;
 }
 
 function workOf(window: Window): number | undefined {
@@ -334,7 +335,7 @@ function sectionsOf(window: ContinuousWindow): WodSection[] {
   return partWindows(window).map((part, i) => {
     const s = part.structures[0];
     const kind =
-      s.kind === 'cycle' ? ' · AMRAP' :
+      s.kind === 'cycle' ? ` · AMRAP${s.restSeconds ? ` · ${s.restSeconds} s REST` : ''}` :
       s.kind === 'rounds' && s.rounds.length > 1 ? ` · ${s.rounds.length} ROUNDS${s.restSeconds ? ` · ${s.restSeconds} s REST` : ''}` : '';
     return { title: `PART ${i + 1}${kind}`, exercises: summarize(part) };
   });
@@ -344,7 +345,7 @@ function sectionsOf(window: ContinuousWindow): WodSection[] {
 // ("15 ring muscle-ups", "500 m row"), several rounds as a For Time's scheme, a cycle as "amrap · names".
 function describePart(part: ContinuousWindow): string {
   const s = part.structures[0];
-  if (s.kind === 'cycle') return `amrap · ${joinNames(part)}`;
+  if (s.kind === 'cycle') return `amrap · ${joinNames(part)}${s.restSeconds ? ` · ${s.restSeconds} s rest` : ''}`;
   if (s.kind === 'rounds' && s.rounds.length === 1) {
     return s.rounds[0].map((l) => `${describedOnly(l) ? amountOf(l) : l.target} ${l.exercise.toLowerCase()}`).join(', ');
   }
@@ -721,8 +722,13 @@ export function advanceTo(config: WodConfig, state: EngineState, t: number): Eng
   const repeat = shapeOf(config);
   if (repeat === 'cycle') {
     const end = config.totalSeconds * 1000;
-    if (t >= end) return { ...state, t: end, finished: true };
-    // A rest between rounds of a part before the cycle is over (change shared-clock).
+    if (t >= end) {
+      // A rest that ran out before the end is over, as live ticking would have found it;
+      // one still running at the end stays (change amrap-round-rest).
+      const restUntil = state.restUntil != null && state.restUntil < end ? null : state.restUntil;
+      return { ...state, t: end, finished: true, restUntil };
+    }
+    // A rest between rounds is over (changes shared-clock, amrap-round-rest).
     if (state.restUntil != null && t >= state.restUntil) return { ...state, t, restUntil: null };
     return { ...state, t };
   }

@@ -1,0 +1,74 @@
+{
+  "result": {
+    "scoreLabel": "SCORE",
+    "scoreValue": "1 + 10",
+    "splits": [
+      {
+        "label": "Station 1 — ROW",
+        "reps": 50,
+        "target": 50,
+        "completed": true,
+        "cumulativeMs": 50000,
+        "lapMs": 50000,
+        "roundIdx": 0,
+        "exIdx": 0,
+        "partIdx": 0
+      },
+      {
+        "label": "Round 1 — PULL-UPS",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": 55000,
+        "lapMs": 5000,
+        "roundIdx": 1,
+        "exIdx": 0,
+        "partIdx": 1
+      },
+      {
+        "label": "Round 1 — PUSH-UPS",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 65000,
+        "lapMs": 10000,
+        "roundIdx": 1,
+        "exIdx": 1,
+        "partIdx": 1
+      },
+      {
+        "label": "Round 1 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 80000,
+        "lapMs": 15000,
+        "roundIdx": 1,
+        "exIdx": 2,
+        "partIdx": 1
+      },
+      {
+        "label": "Round 2 — PULL-UPS",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": 115000,
+        "lapMs": 35000,
+        "roundIdx": 2,
+        "exIdx": 0,
+        "partIdx": 1
+      },
+      {
+        "label": "Round 2 — PUSH-UPS",
+        "reps": 5,
+        "target": 10,
+        "completed": false,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 2,
+        "exIdx": 1,
+        "partIdx": 1
+      }
+    ]
+  }
+}

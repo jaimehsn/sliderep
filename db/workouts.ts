@@ -44,7 +44,7 @@ export type LegacyStoredBlock = {
 /** A stored part of a continuous window (change shared-clock): rounds (one entry per round), or a final cycle. */
 export type StoredStructure =
   | { kind: 'rounds'; rounds: StoredLine[][]; restSeconds?: number }
-  | { kind: 'cycle'; lines: StoredLine[] };
+  | { kind: 'cycle'; lines: StoredLine[]; restSeconds?: number };
 
 /**
  * The layout the editor writes since change shared-clock: the window itself — a clock
@@ -164,7 +164,8 @@ function windowFromWindowBlock(id: string, stored: StoredWindowBlock, exerciseNa
     if (s.kind === 'rounds') {
       return { kind: 'rounds', rounds: s.rounds.map(toLines), ...(s.restSeconds != null ? { restSeconds: s.restSeconds } : {}) };
     }
-    if (s.kind === 'cycle') return { kind: 'cycle', lines: toLines(s.lines) };
+    // An AMRAP's rest between rounds (change amrap-round-rest), read like a rounds part's.
+    if (s.kind === 'cycle') return { kind: 'cycle', lines: toLines(s.lines), ...(s.restSeconds != null ? { restSeconds: s.restSeconds } : {}) };
     return fail(`unknown structure ${(s as { kind: string }).kind}`);
   });
   return { clock: { kind: 'continuous', ...(limitSeconds != null ? { limitSeconds } : {}) }, structures };

@@ -380,8 +380,8 @@ Agreed 2026-12-05. The editor separates three kinds of setting:
 
 Modifiers stay the optional stored fields they already were; there is no generic modifier list in the stored workout. Changes, in order:
 
-1. `editor-modifiers`: the editor only. Modifier rows and menus, `components/editor/modifiers.ts` as the one catalog. No engine, stored-shape, golden or presentation change.
-2. `amrap-round-rest`: a REST BETWEEN ROUNDS modifier on AMRAP parts. As with a For Time rest, the clock never stops, so the rest uses AMRAP time.
+1. `editor-modifiers` (archived 2026-12-12): the editor only. Modifier rows and menus, `components/editor/modifiers.ts` as the one catalog. No engine, stored-shape, golden or presentation change.
+2. `amrap-round-rest` (done 2026-12-12): a REST BETWEEN ROUNDS modifier on AMRAP parts. As with a For Time rest, the clock never stops, so the rest uses AMRAP time.
 3. `rest-window`: a rest at a fixed clock time on a continuous block. It is a phase of the clock, and the position is kept. The block's duration is wall-clock time, and the editor shows the TOTAL.
 4. `summed-score`: SCORES becomes a checkbox per block. With two or more marked, the score is the total valid reps of those blocks. This brings back, as an option, the sum E3 dropped.
 

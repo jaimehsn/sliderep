@@ -248,9 +248,9 @@ export function asWindowBlock(b: LegacyStoredBlock): StoredWindowBlock {
   return { clock, structures: [{ kind: 'rounds', rounds: b.lines, ...(b.restSeconds != null ? { restSeconds: b.restSeconds } : {}) }], ...after };
 }
 
-/** A golden case's workout: a built-in by id, or one of `SYNTHETIC_WORKOUTS` / `SHARED_CLOCK_WORKOUTS` / `MAX_LINE_WORKOUTS` / `MAX_DISTANCE_WORKOUTS`. */
+/** A golden case's workout: a built-in by id, or one of `SYNTHETIC_WORKOUTS` / `SHARED_CLOCK_WORKOUTS` / `MAX_LINE_WORKOUTS` / `MAX_DISTANCE_WORKOUTS` / `AMRAP_REST_WORKOUTS`. */
 export function workout(id: string): WodConfig {
-  const row = [...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS, ...MAX_DISTANCE_WORKOUTS].find((w) => w.id === id);
+  const row = [...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS, ...MAX_DISTANCE_WORKOUTS, ...AMRAP_REST_WORKOUTS].find((w) => w.id === id);
   return row ? parseWorkoutRow(row, names).config : builtin(id);
 }
 
@@ -685,4 +685,52 @@ export const MAX_DISTANCE_CASES: GoldenCase[] = [
   { name: 'twosegments', wodId: 'twoSegments', log: toLog(perInterval(60000, [4, 3])) },
   // A no-rep on minute 3's HANDSTAND WALK, after its 12 segments; accepted, 65 m there and 255 m in all.
   { name: 'review-example3-segment-no-rep', wodId: 'example3', ...reviewed([...EXAMPLE3_RUN, accept(170000)]) },
+];
+
+// Change amrap-round-rest: AMRAPs with a rest after each round, in the window stored shape.
+const CINDY_LINES = [{ exerciseId: 'pull-ups', target: 5 }, { exerciseId: 'push-ups', target: 10 }, { exerciseId: 'air-squats', target: 15 }];
+export const AMRAP_REST_WORKOUTS: WorkoutRow[] = [
+  {
+    // A 12-min AMRAP of 5 PULL-UPS, 10 PUSH-UPS, 15 AIR SQUATS, with 30 s of rest after each round.
+    id: 'restedAmrap',
+    name: 'RESTED AMRAP',
+    blocks: JSON.stringify([{
+      clock: { kind: 'continuous', limitSeconds: 720 },
+      structures: [{ kind: 'cycle', lines: CINDY_LINES, restSeconds: 30 }],
+    }]),
+  },
+  {
+    // 12 minutes: 50 ROW, then that rested AMRAP in the time left — no rest between the two.
+    id: 'buyInRestedAmrap',
+    name: 'BUY-IN RESTED AMRAP',
+    blocks: JSON.stringify([{
+      clock: { kind: 'continuous', limitSeconds: 720 },
+      structures: [once('row', 50), { kind: 'cycle', lines: CINDY_LINES, restSeconds: 30 }],
+    }]),
+  },
+];
+
+// RESTED AMRAP: round 1's 30 reps every 2 s from 2 s end at 1:00 (rest to 1:30); round 2's
+// from 1:31 end at 2:29 (rest to 2:59); then 7 reps of round 3 from 3:00.
+const RESTED_AMRAP_RUN = [...run(2000, 30, 2000), ...run(91000, 30, 2000), ...run(180000, 7, 2000)];
+// Nine rounds of 30 reps every 1.5 s, each 30 s after the last one's rest; round 9 ends at 11:50.
+const RESTED_AMRAP_NINE = Array.from({ length: 9 }, (_, r) => run(66500 + r * 75000, 30, 1500)).flat();
+
+export const AMRAP_REST_CASES: GoldenCase[] = [
+  // 2 + 7, round 2 and 3 each starting after their 30 s of rest.
+  { name: 'rested-amrap-rounds', wodId: 'restedAmrap', log: toLog(RESTED_AMRAP_RUN) },
+  // A rep at 1:15, during the rest after round 1, doesn't count: 2 + 0.
+  { name: 'rested-amrap-rep-in-rest', wodId: 'restedAmrap', log: toLog([...run(2000, 30, 2000), { t: 75000, kind: 'rep' }, ...run(91000, 30, 2000)]) },
+  // Round 9 ends at 11:50; the AMRAP ends at 12:00 during its rest: 9 + 0.
+  { name: 'rested-amrap-ends-in-rest', wodId: 'restedAmrap', log: toLog(RESTED_AMRAP_NINE) },
+  // 50 ROW by 0:50, the AMRAP's round 1 at once from 0:51 (ends 1:20, rest to 1:50), then 10 reps of round 2: 1 + 10.
+  { name: 'buyin-rested-amrap', wodId: 'buyInRestedAmrap', log: toLog([...run(1000, 50, 1000), ...run(51000, 30, 1000), ...run(111000, 10, 1000)]) },
+  // Round 1: 29 reps to 0:58, a no-rep at 1:00 (accepted), the 30th rep at 1:02 (rest to 1:32);
+  // round 2 from 1:33, then 5 reps of round 3 from 3:02. Accepted, round 1 ends at 1:00 and the
+  // 1:02 rep is surplus; round 2's reps, all after the earlier rest's end, keep their positions.
+  {
+    name: 'review-rested-amrap-completes-round',
+    wodId: 'restedAmrap',
+    ...reviewed([...run(2000, 29, 2000), accept(60000), { t: 62000, kind: 'rep' }, ...run(93000, 30, 2000), ...run(182000, 5, 2000)]),
+  },
 ];

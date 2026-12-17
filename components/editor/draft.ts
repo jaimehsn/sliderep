@@ -36,10 +36,11 @@ export type EmomRow = RepsRow & { increment?: string; max?: boolean };
  * content — `rounds` (1 is a buy-in, cash-out or chipper), "same reps", `rest`
  * between its rounds in seconds (change rest-steps; the REST BETWEEN ROUNDS modifier,
  * absent when not added and '' when added but empty, both meaning none) and its rows.
- * AMRAP: lines with fixed reps, repeated until the block's time ends; only last.
+ * AMRAP: lines with fixed reps, repeated until the block's time ends; only last. Its
+ * `rest` is the same modifier, after each round (change amrap-round-rest).
  */
 export type RoundsPart = { kind: 'rounds'; rounds: string; sameReps: boolean; rest?: string; rows: ForTimeRow[] };
-export type AmrapPart = { kind: 'amrap'; rows: RepsRow[] };
+export type AmrapPart = { kind: 'amrap'; rest?: string; rows: RepsRow[] };
 export type PartDraft = RoundsPart | AmrapPart;
 
 /**
@@ -209,13 +210,17 @@ export function updatePart(draft: ContinuousDraft, index: number, part: PartDraf
   return { ...draft, parts: draft.parts.map((p, i) => (i === index ? part : p)) };
 }
 
-/** Turns a part into ROUNDS (1 round) or AMRAP, keeping its lines and their first round's reps. */
+/**
+ * Turns a part into ROUNDS (1 round) or AMRAP, keeping its lines, their first round's
+ * reps and its rest between rounds (change amrap-round-rest: never dropped silently).
+ */
 export function setPartKind(draft: ContinuousDraft, index: number, kind: PartDraft['kind']): ContinuousDraft {
   const part = draft.parts[index];
   if (!part || part.kind === kind) return draft;
+  const rest = part.rest !== undefined ? { rest: part.rest } : {};
   const next: PartDraft = part.kind === 'rounds'
-    ? { kind: 'amrap', rows: part.rows.map((row) => ({ ...row, reps: row.reps[0] ?? '' })) }
-    : { ...roundsPart(), rows: part.rows.map((row) => ({ ...row, reps: [row.reps] })) };
+    ? { kind: 'amrap', ...rest, rows: part.rows.map((row) => ({ ...row, reps: row.reps[0] ?? '' })) }
+    : { ...roundsPart(), ...rest, rows: part.rows.map((row) => ({ ...row, reps: [row.reps] })) };
   return keepTimeSetting(draft, updatePart(draft, index, next));
 }
 
@@ -414,6 +419,11 @@ function validatePart(part: PartDraft, last: boolean): DraftProblems {
   if (part.rows.length === 0) problems.lines = 'Add at least one exercise';
   if (part.kind === 'amrap') {
     if (!last) problems.kind = 'AMRAP can only be the last part';
+    // Change amrap-round-rest: an AMRAP rests after any round, so no rounds condition.
+    if ((part.rest ?? '').trim() !== '') {
+      const rest = parseCount(part.rest ?? '');
+      if (rest == null || rest > 600) problems.rest = 'Rest must be 1 to 600 seconds';
+    }
     part.rows.forEach((row, i) => {
       const problem = lineProblem(row, [row.reps]);
       if (problem) problems[`line:${i}`] = problem;
@@ -499,7 +509,13 @@ function count(value: string): number {
 }
 
 function toStoredStructure(part: PartDraft): StoredStructure {
-  if (part.kind === 'amrap') return { kind: 'cycle', lines: part.rows.map((row) => toStoredLine(row, count(row.reps))) };
+  if (part.kind === 'amrap') {
+    return {
+      kind: 'cycle',
+      lines: part.rows.map((row) => toStoredLine(row, count(row.reps))),
+      ...((part.rest ?? '').trim() !== '' ? { restSeconds: count(part.rest ?? '') } : {}),
+    };
+  }
   const rounds = count(part.rounds);
   return {
     kind: 'rounds',
@@ -585,7 +601,11 @@ export function draftFromWindow(window: Window, name: string): Draft {
     ...(limit ? { minutes: String(limit / 60) } : {}),
     parts: window.structures.map((structure): PartDraft => {
       if (structure.kind === 'cycle') {
-        return { kind: 'amrap', rows: structure.lines.map((line) => ({ ...toLineFields(line), reps: String(line.target) })) };
+        return {
+          kind: 'amrap',
+          ...(structure.restSeconds != null ? { rest: String(structure.restSeconds) } : {}),
+          rows: structure.lines.map((line) => ({ ...toLineFields(line), reps: String(line.target) })),
+        };
       }
       if (structure.kind !== 'rounds') throw new Error(`No editor part for a "${structure.kind}" structure`);
       const lines = structure.rounds;

@@ -108,22 +108,25 @@ export function removeBlockModifier(block: BlockDraft, id: ModifierId): BlockDra
 
 // ─── Part: REST BETWEEN ROUNDS ──────────────────────────────────────────────
 
-/** REST BETWEEN ROUNDS applies to a ROUNDS part from 2 rounds, or while it is on (so a 1-round part can still remove it). */
+/**
+ * REST BETWEEN ROUNDS applies to a ROUNDS part from 2 rounds, or while it is on (so a
+ * 1-round part can still remove it), and to every AMRAP part (change amrap-round-rest).
+ */
 export function partModifiers(part: PartDraft): ModifierId[] {
-  if (part.kind !== 'rounds') return [];
+  if (part.kind === 'amrap') return ['restBetweenRounds'];
   return (parseCount(part.rounds) ?? 0) >= 2 || part.rest !== undefined ? ['restBetweenRounds'] : [];
 }
 
 export function partModifierOn(part: PartDraft, id: ModifierId): boolean {
-  return id === 'restBetweenRounds' && part.kind === 'rounds' && part.rest !== undefined;
+  return id === 'restBetweenRounds' && part.rest !== undefined;
 }
 
 export function partModifierValue(part: PartDraft, id: ModifierId): string | undefined {
-  return id === 'restBetweenRounds' && part.kind === 'rounds' ? part.rest : undefined;
+  return id === 'restBetweenRounds' ? part.rest : undefined;
 }
 
 export function setPartModifierValue(part: PartDraft, id: ModifierId, value: string | undefined): PartDraft {
-  return id === 'restBetweenRounds' && part.kind === 'rounds' ? withField(part, 'rest', value) : part;
+  return id === 'restBetweenRounds' ? withField(part, 'rest', value) : part;
 }
 
 export function addPartModifier(part: PartDraft, id: ModifierId): PartDraft {

@@ -7,6 +7,7 @@ import {
   ContinuousDraft,
   Draft,
   EmomDraft,
+  PartDraft,
   RoundsPart,
   addBlock,
   addLine,
@@ -44,7 +45,7 @@ import { ContinuousWindow, START_POSITION, WodConfig, exerciseNameAt, fold, targ
 import { V2_EXERCISES, V2_WORKOUTS } from '@/db/seeds/v2-builtins';
 import { V5_NEW_EXERCISES } from '@/db/seeds/v5-exercises';
 import { LegacyStoredBlock, StoredWindowBlock, parseWorkoutRow } from '@/db/workouts';
-import { MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout as fixtureWorkout } from './fixtures';
+import { AMRAP_REST_WORKOUTS, MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout as fixtureWorkout } from './fixtures';
 
 const names = new Map([...V2_EXERCISES, ...V5_NEW_EXERCISES].map((e) => [e.id, e.name]));
 const ex = (id: string) => ({ id, name: names.get(id) ?? id });
@@ -744,7 +745,7 @@ describe('MAX lines (change max-lines)', () => {
 });
 
 describe('optional settings are absent until added (change editor-modifiers)', () => {
-  const ROWS = [...V2_WORKOUTS, ...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS];
+  const ROWS = [...V2_WORKOUTS, ...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS, ...AMRAP_REST_WORKOUTS];
   const continuous = (d: Draft) => d as ContinuousDraft;
 
   it('opens a workout with only the settings it has', () => {
@@ -812,3 +813,43 @@ describe('optional settings are absent until added (change editor-modifiers)', (
 function configOf2(blocks: StoredWindowBlock[]): WodConfig {
   return parseWorkoutRow({ id: 'draft', name: 'DRAFT', blocks: JSON.stringify(blocks), scoringBlock: 0 }, names).config;
 }
+
+describe('AMRAP rest between rounds (change amrap-round-rest)', () => {
+  const amrapPart = (rest?: string): PartDraft => ({
+    kind: 'amrap',
+    ...(rest !== undefined ? { rest } : {}),
+    rows: [{ ...emptyLine(), exercise: ex('burpees'), reps: '10' }],
+  });
+  const amrap = (rest?: string): ContinuousDraft => ({ format: 'continuous', name: 'rested', minutes: '12', parts: [amrapPart(rest)] });
+
+  it('round-trips a rested AMRAP, and one without rest', () => {
+    const stored = draftToStoredBlock(amrap('30'));
+    expect(structureOf(stored)).toMatchObject({ kind: 'cycle', restSeconds: 30 });
+    const back = draftFromWindow(configOf(amrap('30')).window, 'COPY') as ContinuousDraft;
+    expect(back.parts[0]).toMatchObject({ kind: 'amrap', rest: '30' });
+    expect(draftToStoredBlock(back)).toEqual(stored);
+    const plain = draftFromWindow(configOf(amrap()).window, 'COPY') as ContinuousDraft;
+    expect('rest' in plain.parts[0]).toBe(false);
+    expect('restSeconds' in structureOf(draftToStoredBlock(plain))).toBe(false);
+  });
+
+  it('flags a rest outside 1 to 600 seconds', () => {
+    expect(validateDraft(amrap('700'))).toEqual({ 'part:0:rest': 'Rest must be 1 to 600 seconds' });
+    expect(validateDraft(amrap('0'))).toEqual({ 'part:0:rest': 'Rest must be 1 to 600 seconds' });
+    expect(validateDraft(amrap('600'))).toEqual({});
+  });
+
+  it('saves an added but empty rest as none', () => {
+    expect(validateDraft(amrap(''))).toEqual({});
+    expect(draftToStoredBlock(amrap(''))).toEqual(draftToStoredBlock(amrap()));
+  });
+
+  it('keeps the rest when switching the part between AMRAP and ROUNDS', () => {
+    const rounds = setPartKind(amrap('30'), 0, 'rounds');
+    expect(rounds.parts[0]).toMatchObject({ kind: 'rounds', rounds: '1', rest: '30' });
+    // A 1-round part can't rest: the kept value is flagged, not dropped.
+    expect(validateDraft(rounds)['part:0:rest']).toBe('Rest needs 2 rounds or more');
+    expect(setPartKind(rounds, 0, 'amrap').parts[0]).toMatchObject({ kind: 'amrap', rest: '30' });
+    expect('rest' in setPartKind(amrap(), 0, 'rounds').parts[0]).toBe(false);
+  });
+});

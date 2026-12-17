@@ -190,11 +190,15 @@ Each EMOM line that isn't MAX MAY have a `+/ROUND` modifier, its increment, a wh
 - **THEN** the copy opens with a `+/ROUND` row of 1 on BURPEES and a STOP AT FIRST MISSED INTERVAL row
 
 ### Requirement: Rest fields
-A ROUNDS part of 2 rounds or more MAY have a REST BETWEEN ROUNDS modifier, in seconds, and an EMOM a WORK modifier, the work time per interval in seconds. Without them, or left empty, there is no rest. When set, REST BETWEEN ROUNDS SHALL be a whole number from 1 to 600 on a part of 2 rounds or more, and WORK a whole number from 1 to less than EVERY, for SAVE to be accepted. DUPLICATE SHALL keep both.
+An AMRAP part, or a ROUNDS part of 2 rounds or more, MAY have a REST BETWEEN ROUNDS modifier in seconds, and an EMOM a WORK modifier, its work time per interval in seconds. Without them, or left empty, there is no rest. For SAVE to be accepted, REST BETWEEN ROUNDS SHALL be a whole number from 1 to 600 on such a part, and WORK a whole number from 1 to less than EVERY. Switching a part between ROUNDS and AMRAP SHALL keep its rest. DUPLICATE SHALL keep both.
 
 #### Scenario: Creating a rested For Time
 - **WHEN** the owner creates a 5-round FOR TIME, adds REST BETWEEN ROUNDS 60, and saves
 - **THEN** the saved workout rests 60 seconds between rounds
+
+#### Scenario: Creating a rested AMRAP
+- **WHEN** the owner creates a 12-minute AMRAP, adds REST BETWEEN ROUNDS 30, and saves
+- **THEN** the saved workout rests 30 seconds after each round
 
 #### Scenario: Creating a Tabata
 - **WHEN** the owner creates an EMOM with EVERY 30 and INTERVALS 8, adds WORK 20, and saves
@@ -212,9 +216,17 @@ A ROUNDS part of 2 rounds or more MAY have a REST BETWEEN ROUNDS modifier, in se
 - **WHEN** a part with REST BETWEEN ROUNDS 60 is set to 1 round and the owner taps SAVE
 - **THEN** nothing is saved and the rest is flagged
 
+#### Scenario: Invalid AMRAP rest
+- **WHEN** an AMRAP part has REST BETWEEN ROUNDS 700 and the owner taps SAVE
+- **THEN** nothing is saved and the rest is flagged
+
+#### Scenario: Switching kind keeps the rest
+- **WHEN** an AMRAP part with REST BETWEEN ROUNDS 30 is switched to ROUNDS
+- **THEN** the part shows a REST BETWEEN ROUNDS row set to 30
+
 #### Scenario: Duplicating keeps the rest
-- **WHEN** the owner duplicates a Tabata
-- **THEN** the editor opens with a WORK row set to 20
+- **WHEN** the owner duplicates a Tabata, or an AMRAP with 30 s of rest
+- **THEN** the editor opens with a WORK row set to 20, or a REST BETWEEN ROUNDS row set to 30
 
 ### Requirement: Several blocks
 "+ BLOCK" SHALL add a new block after the last, and each block but the only one SHALL have a remove action. Each block SHALL have its own format and parameters. Each block but the last SHALL offer a REST AFTER modifier, a whole number of seconds from 1 to 600. With several blocks, a SCORES marker SHALL choose the scoring block, the first by default. With one block, the editor SHALL show no block header. DUPLICATE SHALL keep every block.
@@ -356,7 +368,7 @@ The last line of each EMOM interval SHALL offer a MAX modifier. A MAX line SHALL
 - **THEN** the copy opens with a MAX row on POWER SNATCHES and no reps
 
 ### Requirement: Modifiers
-A modifier SHALL be an optional setting of a block, part or line. The modifiers SHALL be: TIME CAP on a block whose parts are all ROUNDS; WORK and STOP AT FIRST MISSED INTERVAL on an EMOM block; REST AFTER on each block but the last of several; REST BETWEEN ROUNDS on a ROUNDS part; EACH REP and LOAD on any line; `+/ROUND` on an EMOM line that isn't MAX; MAX on the last line of an EMOM interval.
+A modifier SHALL be an optional setting of a block, part or line. The modifiers SHALL be: TIME CAP on a block whose parts are all ROUNDS; WORK and STOP AT FIRST MISSED INTERVAL on an EMOM block; REST AFTER on each block but the last of several; REST BETWEEN ROUNDS on a ROUNDS or AMRAP part; EACH REP and LOAD on any line; `+/ROUND` on an EMOM line that isn't MAX; MAX on the last line of an EMOM interval.
 
 #### Scenario: Modifiers of an EMOM block
 - **WHEN** the owner opens "+ MODIFIER" on an EMOM block of one block with no modifiers
@@ -369,6 +381,10 @@ A modifier SHALL be an optional setting of a block, part or line. The modifiers 
 #### Scenario: REST AFTER only before another block
 - **WHEN** a workout has two blocks
 - **THEN** block 1 offers REST AFTER and block 2 doesn't
+
+#### Scenario: Modifiers of an AMRAP block
+- **WHEN** the owner opens "+ MODIFIER" on a one-block AMRAP with no modifiers
+- **THEN** it offers REST BETWEEN ROUNDS, and no TIME CAP
 
 ### Requirement: Showing modifiers
 Each block, part and line SHALL show only the modifiers it has, each as a row with its value, when it has one, and a ✕. Required settings SHALL stay visible: EVERY, INTERVALS, ROUNDS, an AMRAP block's duration and reps. A block SHALL show its template, then its parameters, then its modifiers, then its exercises; a line its exercise, then its reps, then its modifiers. A block of one part SHALL show its block and part modifiers together.

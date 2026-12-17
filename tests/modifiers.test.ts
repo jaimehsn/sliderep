@@ -21,6 +21,7 @@ import {
   lineModifierValue,
   lineModifiers,
   partModifierOn,
+  partModifierValue,
   partModifiers,
   removeBlockModifier,
   removeLineModifier,
@@ -91,7 +92,21 @@ describe('part modifiers', () => {
     expect(partModifiers(roundsPart(''))).toEqual([]);
     expect(partModifiers(roundsPart('2'))).toEqual(['restBetweenRounds']);
     expect(partModifiers({ ...roundsPart('1'), rest: '60' })).toEqual(['restBetweenRounds']);
-    expect(partModifiers({ kind: 'amrap', rows: [] })).toEqual([]);
+  });
+
+  it('an AMRAP part always offers REST BETWEEN ROUNDS (change amrap-round-rest)', () => {
+    const amrap = { kind: 'amrap' as const, rows: [] };
+    expect(partModifiers(amrap)).toEqual(['restBetweenRounds']);
+    const added = addPartModifier(amrap, 'restBetweenRounds');
+    expect(partModifierOn(added, 'restBetweenRounds')).toBe(true);
+    expect(partModifierValue(setPartModifierValue(added, 'restBetweenRounds', '30'), 'restBetweenRounds')).toBe('30');
+    expect('rest' in removePartModifier(added, 'restBetweenRounds')).toBe(false);
+  });
+
+  it('a one-block AMRAP offers the rest and no TIME CAP', () => {
+    const amrap = block('amrap').draft as ContinuousDraft;
+    expect(blockModifiers(block('amrap'), { restAfter: false })).toEqual([]);
+    expect(partModifiers(amrap.parts[0])).toEqual(['restBetweenRounds']);
   });
 
   it('adds empty, takes a value, removes', () => {

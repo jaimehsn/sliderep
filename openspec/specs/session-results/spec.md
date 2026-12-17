@@ -131,7 +131,7 @@ An EMOM that stops at its first missed interval SHALL be scored as "<completed i
 - **THEN** its splits show targets 3, 10, 4, 12, … and its score keeps the "<completed>/<total> · <reps> reps" form
 
 ### Requirement: Results with rest
-A rested For Time's TIME SHALL include its rests, and the lap of a round's first split SHALL include the rest before it. A rep recorded during a rest SHALL NOT count in any score or split, with or without adjustments. Rests SHALL NOT be adjustable.
+A rested For Time's TIME SHALL include its rests, and the lap of a round's first split SHALL include the rest before it, as SHALL a rested AMRAP's laps. A rested AMRAP SHALL be scored like any AMRAP, a round that never started adding no reps. A rep recorded during a rest SHALL NOT count in any score or split, with or without adjustments. Rests SHALL NOT be adjustable.
 
 #### Scenario: Time with rests
 - **WHEN** a 3-round For Time with 60 s of rest finishes its last rep at 6:40, after two rests
@@ -140,6 +140,14 @@ A rested For Time's TIME SHALL include its rests, and the lap of a round's first
 #### Scenario: Tabata score
 - **WHEN** a Tabata of 8 intervals of AIR SQUATS 8 completes every interval with 70 reps in all
 - **THEN** the score reads "8/8 · 70 reps"
+
+#### Scenario: Rested AMRAP ending in a rest
+- **WHEN** a 12-min AMRAP with 30 s of rest completes its 9th round at 11:50
+- **THEN** the score reads 9 + 0
+
+#### Scenario: Rested AMRAP lap
+- **WHEN** round 1 of that AMRAP ends at 1:10 and round 2 at 2:30
+- **THEN** the lap of round 2's first split includes its 30 s rest
 
 ### Requirement: Results of several blocks
 A workout of several blocks SHALL be scored by its scoring block alone, with that block's own rules and its block-local times. The splits SHALL be grouped by block in order, each group headed by "BLOCK <n> · <mode> · <its result>", with that block's times counted from its own start.
