@@ -1,0 +1,214 @@
+{
+  "result": {
+    "scoreLabel": "TIME",
+    "scoreValue": "09:52",
+    "splits": [
+      {
+        "label": "Round 1 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 361000,
+        "lapMs": 361000,
+        "roundIdx": 0,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 1 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 392000,
+        "lapMs": 31000,
+        "roundIdx": 0,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 2 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 412000,
+        "lapMs": 20000,
+        "roundIdx": 1,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 2 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 442000,
+        "lapMs": 30000,
+        "roundIdx": 1,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 3 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 462000,
+        "lapMs": 20000,
+        "roundIdx": 2,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 3 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 492000,
+        "lapMs": 30000,
+        "roundIdx": 2,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 4 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 512000,
+        "lapMs": 20000,
+        "roundIdx": 3,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 4 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 542000,
+        "lapMs": 30000,
+        "roundIdx": 3,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 5 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 562000,
+        "lapMs": 20000,
+        "roundIdx": 4,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 5 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 592000,
+        "lapMs": 30000,
+        "roundIdx": 4,
+        "exIdx": 1
+      }
+    ]
+  },
+  "adjusted": {
+    "scoreLabel": "TIME",
+    "scoreValue": "09:49",
+    "splits": [
+      {
+        "label": "Round 1 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 298000,
+        "lapMs": 298000,
+        "roundIdx": 0,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 1 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 389000,
+        "lapMs": 91000,
+        "roundIdx": 0,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 2 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 409000,
+        "lapMs": 20000,
+        "roundIdx": 1,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 2 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 439000,
+        "lapMs": 30000,
+        "roundIdx": 1,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 3 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 459000,
+        "lapMs": 20000,
+        "roundIdx": 2,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 3 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 489000,
+        "lapMs": 30000,
+        "roundIdx": 2,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 4 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 509000,
+        "lapMs": 20000,
+        "roundIdx": 3,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 4 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 539000,
+        "lapMs": 30000,
+        "roundIdx": 3,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 5 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 559000,
+        "lapMs": 20000,
+        "roundIdx": 4,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 5 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 589000,
+        "lapMs": 30000,
+        "roundIdx": 4,
+        "exIdx": 1
+      }
+    ]
+  }
+}

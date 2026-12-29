@@ -3,7 +3,7 @@
 // state the result fold derives from the same events.
 import { describe, expect, it } from 'vitest';
 import { EngineEvent, EngineState, START_POSITION, Structure, WodConfig, WodLine, advanceTo, apply, blockIndexOf, capSeconds, durationLine, fold, initial, intervalLineAt, intervalLines, intervalSeconds, isComplete, isResting, isSequence, restLeftSeconds, shapeOf, buildWodConfig, isIntervalWindow, maxSegment, targetAt, view } from '@/constants/wod-engine';
-import { AMRAP_REST_CASES, CASES, MAX_DISTANCE_WORKOUTS, MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout } from './fixtures';
+import { AMRAP_REST_CASES, CASES, REST_WINDOW_CASES, MAX_DISTANCE_WORKOUTS, MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout } from './fixtures';
 import { V2_EXERCISES, V2_WORKOUTS } from '@/db/seeds/v2-builtins';
 import { LegacyStoredBlock, parseWorkoutRow } from '@/db/workouts';
 import { V5_NEW_EXERCISES } from '@/db/seeds/v5-exercises';
@@ -41,7 +41,7 @@ function endOf(config: WodConfig, events: EngineEvent[]): number {
 }
 
 describe('live = result', () => {
-  for (const c of [...CASES, ...AMRAP_REST_CASES]) {
+  for (const c of [...CASES, ...AMRAP_REST_CASES, ...REST_WINDOW_CASES]) {
     it(c.name, () => {
       const config = workout(c.wodId);
       const endT = endOf(config, c.log);
@@ -789,5 +789,56 @@ describe('AMRAP rest between rounds (change amrap-round-rest)', () => {
     const state = fold(buyIn, reps(1000, 50, 1000), 50500);
     expect(isResting(buyIn, state)).toBe(false);
     expect(view(buyIn, state).exerciseName).toBe('PULL-UPS');
+  });
+});
+
+describe('rest window (change rest-window)', () => {
+  const reps = (from: number, count: number, gap: number): EngineEvent[] =>
+    Array.from({ length: count }, (_, i) => ({ t: from + i * gap, ok: true }));
+  const amrap = workout('windowAmrap');
+  // 89 reps every 4 s from 4 s: round 3's AIR SQUATS at 14 of 15 by 5:56.
+  const before = reps(4000, 89, 4000);
+
+  it('rests at 6:00 keeping the position, count and target', () => {
+    const resting = fold(amrap, before, 380000);
+    expect(isResting(amrap, resting)).toBe(true);
+    expect(restLeftSeconds(amrap, resting)).toBe(40);
+    const v = view(amrap, resting);
+    expect(v.exerciseName).toBe('REST 00:40');
+    expect(v).toMatchObject({ done: 14, target: 15 });
+    const after = fold(amrap, before, 420000);
+    expect(isResting(amrap, after)).toBe(false);
+    expect(view(amrap, after).exerciseName).toBe('AIR SQUATS');
+  });
+
+  it('counts down from 13:00 and ends at 13:00', () => {
+    expect(view(amrap, initial(amrap)).timerStr).toBe('13:00');
+    expect(fold(amrap, before, 779000).finished).toBe(false);
+    expect(fold(amrap, before, 780000).finished).toBe(true);
+  });
+
+  it('caps a For Time at 11:00, labelled with it', () => {
+    const forTime = workout('windowForTime');
+    expect(capSeconds(forTime)).toBe(660);
+    expect(view(forTime, initial(forTime)).timerLabel).toBe('elapsed · cap 11:00');
+    expect(fold(forTime, [], 659000).finished).toBe(false);
+    expect(fold(forTime, [], 660000).finished).toBe(true);
+  });
+
+  it('reads a rest between rounds overlapping it as one rest to the later end', () => {
+    const overlap = workout('windowRoundRest');
+    // Round 1 to 0:50, round 2 ends at 4:40: its rest would end at 5:40.
+    const log = [...reps(2000, 25, 2000), ...reps(112000, 25, 7000)];
+    expect(restLeftSeconds(overlap, fold(overlap, log, 290000))).toBe(50);
+    expect(restLeftSeconds(overlap, fold(overlap, log, 330000))).toBe(30);
+    expect(isResting(overlap, fold(overlap, log, 359000))).toBe(true);
+    expect(isResting(overlap, fold(overlap, log, 360000))).toBe(false);
+  });
+
+  it('never rests a For Time finished before it', () => {
+    const forTime = workout('windowForTime');
+    const done = fold(forTime, reps(2000, 125, 2000), 330000);
+    expect(done.finished).toBe(true);
+    expect(isResting(forTime, done)).toBe(false);
   });
 });

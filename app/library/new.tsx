@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { BlockEditor } from '@/components/editor/block-editor';
+import { ExercisePickerHost } from '@/components/editor/exercise-picker';
 import {
   MAX_NAME_LENGTH,
   copyName,
@@ -118,92 +119,93 @@ export default function NewWorkoutScreen() {
   };
 
   return (
-    <Screen style={styles.root} minBottomPadding={16}>
+    <ExercisePickerHost exercises={exercises}>
+      <Screen style={styles.root} minBottomPadding={16}>
 
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>{edit ? 'EDIT WORKOUT' : from ? 'DUPLICATE WORKOUT' : 'NEW WORKOUT'}</Text>
-        <Pressable
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
-          hitSlop={12}
-        >
-          <Text style={styles.closeBtnText}>✕</Text>
-        </Pressable>
-      </View>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>{edit ? 'EDIT WORKOUT' : from ? 'DUPLICATE WORKOUT' : 'NEW WORKOUT'}</Text>
+          <Pressable
+            onPress={() => router.back()}
+            style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+            hitSlop={12}
+          >
+            <Text style={styles.closeBtnText}>✕</Text>
+          </Pressable>
+        </View>
 
-      <View style={styles.divider} />
+        <View style={styles.divider} />
 
-      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
 
-        {/* Name */}
-        <Text style={styles.label}>NAME</Text>
-        <TextInput
-          value={workout.name}
-          onChangeText={(name) => setWorkout({ ...workout, name })}
-          placeholder="WORKOUT NAME"
-          placeholderTextColor={colors.mutedDim}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={MAX_NAME_LENGTH}
-          style={styles.nameInput}
-        />
-        {problems.name && <Text style={styles.problem}>{problems.name}</Text>}
+          {/* Name */}
+          <Text style={styles.label}>NAME</Text>
+          <TextInput
+            value={workout.name}
+            onChangeText={(name) => setWorkout({ ...workout, name })}
+            placeholder="WORKOUT NAME"
+            placeholderTextColor={colors.mutedDim}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={MAX_NAME_LENGTH}
+            style={styles.nameInput}
+          />
+          {problems.name && <Text style={styles.problem}>{problems.name}</Text>}
 
-        {/* Blocks (change multi-block-workouts): one looks as before; several get a header, SCORES and ✕. */}
-        {workout.blocks.map((block, i) => (
-          <Fragment key={i}>
-            {multi && (
-              <View style={[styles.blockHeader, styles.spaced]}>
-                <Text style={styles.blockTitle}>BLOCK {i + 1}</Text>
-                <Pressable
-                  onPress={() => setWorkout({ ...workout, scoringBlock: i })}
-                  style={({ pressed }) => [styles.scoresToggle, pressed && styles.pressed]}
-                  hitSlop={6}
-                >
-                  <Text style={styles.check}>{workout.scoringBlock === i ? '[x]' : '[ ]'}</Text>
-                  <Text style={styles.checkLabel}>SCORES</Text>
-                </Pressable>
-                <Pressable onPress={() => setWorkout(removeBlock(workout, i))} hitSlop={10}>
-                  <Text style={styles.remove}>✕</Text>
-                </Pressable>
-              </View>
-            )}
-            <BlockEditor
-              draft={block.draft}
-              onChange={(draft) => setWorkout(updateBlock(workout, i, { draft }))}
-              problems={blockProblems(problems, i)}
-              exercises={exercises}
-              // REST AFTER: a block modifier on every block but the last (change editor-modifiers).
-              restAfter={i < workout.blocks.length - 1 ? {
-                value: block.restAfter,
-                onChange: (restAfter) => setWorkout(updateBlock(workout, i, { restAfter })),
-                problem: problems[`block:${i}:restAfter`],
-              } : undefined}
-            />
-          </Fragment>
-        ))}
+          {/* Blocks (change multi-block-workouts): one looks as before; several get a header, SCORES and ✕. */}
+          {workout.blocks.map((block, i) => (
+            <Fragment key={i}>
+              {multi && (
+                <View style={[styles.blockHeader, styles.spaced]}>
+                  <Text style={styles.blockTitle}>BLOCK {i + 1}</Text>
+                  <Pressable
+                    onPress={() => setWorkout({ ...workout, scoringBlock: i })}
+                    style={({ pressed }) => [styles.scoresToggle, pressed && styles.pressed]}
+                    hitSlop={6}
+                  >
+                    <Text style={styles.check}>{workout.scoringBlock === i ? '[x]' : '[ ]'}</Text>
+                    <Text style={styles.checkLabel}>SCORES</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setWorkout(removeBlock(workout, i))} hitSlop={10}>
+                    <Text style={styles.remove}>✕</Text>
+                  </Pressable>
+                </View>
+              )}
+              <BlockEditor
+                draft={block.draft}
+                onChange={(draft) => setWorkout(updateBlock(workout, i, { draft }))}
+                problems={blockProblems(problems, i)}
+                // REST AFTER: a block modifier on every block but the last (change editor-modifiers).
+                restAfter={i < workout.blocks.length - 1 ? {
+                  value: block.restAfter,
+                  onChange: (restAfter) => setWorkout(updateBlock(workout, i, { restAfter })),
+                  problem: problems[`block:${i}:restAfter`],
+                } : undefined}
+              />
+            </Fragment>
+          ))}
 
-        <Pressable
-          onPress={() => setWorkout(addBlock(workout))}
-          style={({ pressed }) => [styles.addBtn, styles.spaced, pressed && styles.pressed]}
-        >
-          <Text style={styles.addBtnText}>+ BLOCK</Text>
-        </Pressable>
-      </ScrollView>
+          <Pressable
+            onPress={() => setWorkout(addBlock(workout))}
+            style={({ pressed }) => [styles.addBtn, styles.spaced, pressed && styles.pressed]}
+          >
+            <Text style={styles.addBtnText}>+ BLOCK</Text>
+          </Pressable>
+        </ScrollView>
 
-      {/* Save */}
-      <View style={styles.footer}>
-        <Pressable
-          onPress={save}
-          disabled={saving}
-          style={({ pressed }) => [styles.saveBtn, (pressed || saving) && styles.pressed]}
-        >
-          <Text style={styles.saveBtnText}>{saving ? 'SAVING…' : 'SAVE'}</Text>
-        </Pressable>
-      </View>
+        {/* Save */}
+        <View style={styles.footer}>
+          <Pressable
+            onPress={save}
+            disabled={saving}
+            style={({ pressed }) => [styles.saveBtn, (pressed || saving) && styles.pressed]}
+          >
+            <Text style={styles.saveBtnText}>{saving ? 'SAVING…' : 'SAVE'}</Text>
+          </Pressable>
+        </View>
 
-    </Screen>
+      </Screen>
+    </ExercisePickerHost>
   );
 }
 

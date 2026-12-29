@@ -1,8 +1,8 @@
-import { Fragment, ReactNode, useState } from 'react';
+import { Fragment, ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/text';
 
-import { ExercisePicker } from '@/components/editor/exercise-picker';
+import { useExercisePicker } from '@/components/editor/exercise-picker';
 import {
   MAX_REPS,
   TEMPLATES,
@@ -27,6 +27,7 @@ import {
   partProblems,
   removeLine,
   removePart,
+  restWindowTotal,
   setLineReps,
   setLines,
   setPartKind,
@@ -45,6 +46,7 @@ import {
   blockModifierOn,
   blockModifierValue,
   blockModifiers,
+  blockRestWindow,
   lineModifierOn,
   lineModifierValue,
   lineModifiers,
@@ -52,6 +54,7 @@ import {
   partModifierValue,
   partModifiers,
   removeBlockModifier,
+  setBlockRestWindow,
   removeLineModifier,
   removePartModifier,
   setBlockModifierValue,
@@ -78,13 +81,11 @@ export function BlockEditor({
   draft,
   onChange,
   problems,
-  exercises,
   restAfter,
 }: {
   draft: Draft;
   onChange: (draft: Draft) => void;
   problems: DraftProblems;
-  exercises: Exercise[];
   restAfter?: { value: string | undefined; onChange: (value: string | undefined) => void; problem?: string };
 }) {
   const template = templateOf(draft);
@@ -94,8 +95,14 @@ export function BlockEditor({
     if (next.draft !== draft) onChange(next.draft);
     if (restAfter && next.restAfter !== restAfter.value) restAfter.onChange(next.restAfter);
   };
+  // REST AT has two fields, so two problems shown as one (change rest-window).
+  const restWindowProblem = [problems.restWindowAt, problems.restWindowSeconds].filter(Boolean).join(' · ') || undefined;
   const blockProblem = (id: ModifierId): string | undefined =>
-    id === 'timeCap' ? problems.minutes : id === 'work' ? problems.work : id === 'restAfter' ? restAfter?.problem : undefined;
+    id === 'timeCap' ? problems.minutes :
+    id === 'restWindow' ? restWindowProblem :
+    id === 'work' ? problems.work :
+    id === 'restAfter' ? restAfter?.problem : undefined;
+  const restWindow = blockRestWindow(block);
   const blockEntries: ModifierEntry[] = blockModifiers(block, { restAfter: restAfter != null }).map((id) => ({
     id,
     on: blockModifierOn(block, id),
@@ -104,6 +111,24 @@ export function BlockEditor({
     add: () => applyBlock(addBlockModifier(block, id)),
     remove: () => applyBlock(removeBlockModifier(block, id)),
     problem: blockProblem(id),
+    content: id === 'restWindow' && restWindow ? (
+      <>
+        <TextInput
+          value={restWindow.at}
+          onChangeText={(at) => applyBlock(setBlockRestWindow(block, { ...restWindow, at }))}
+          keyboardType="number-pad"
+          style={styles.numberInput}
+        />
+        <Text style={[styles.smallLabel, styles.unitLabel]}>MIN</Text>
+        <TextInput
+          value={restWindow.seconds}
+          onChangeText={(seconds) => applyBlock(setBlockRestWindow(block, { ...restWindow, seconds }))}
+          keyboardType="number-pad"
+          style={styles.numberInput}
+        />
+        <Text style={[styles.smallLabel, styles.unitLabel]}>SEC</Text>
+      </>
+    ) : undefined,
   }));
 
   return (
@@ -122,9 +147,9 @@ export function BlockEditor({
         ))}
       </View>
       {draft.format === 'emom' ? (
-        <EmomEditor draft={draft} onChange={onChange} problems={problems} exercises={exercises} blockEntries={blockEntries} />
+        <EmomEditor draft={draft} onChange={onChange} problems={problems} blockEntries={blockEntries} />
       ) : (
-        <PartsEditor draft={draft} onChange={onChange} problems={problems} exercises={exercises} blockEntries={blockEntries} />
+        <PartsEditor draft={draft} onChange={onChange} problems={problems} blockEntries={blockEntries} />
       )}
     </>
   );
@@ -234,13 +259,11 @@ function PartsEditor({
   draft,
   onChange,
   problems,
-  exercises,
   blockEntries,
 }: {
   draft: ContinuousDraft;
   onChange: (draft: Draft) => void;
   problems: DraftProblems;
-  exercises: Exercise[];
   blockEntries: ModifierEntry[];
 }) {
   // A block ending in AMRAP has a required duration, a parameter; otherwise the time is the TIME CAP modifier.
@@ -256,6 +279,9 @@ function PartsEditor({
     </View>
   ) : null;
   const durationProblem = endsInAmrap(draft) ? problems.minutes : undefined;
+  // The block's length on the clock with a REST AT (change rest-window), like an EMOM's TOTAL.
+  const totalText = restWindowTotal(draft);
+  const total = totalText != null ? <Text style={[styles.label, styles.totalLine]}>TOTAL {totalText}</Text> : null;
   const setPart = (index: number, part: PartDraft) => onChange(updatePart(draft, index, part));
 
   if (draft.parts.length === 1) {
@@ -271,8 +297,9 @@ function PartsEditor({
         )}
         {durationProblem && <Text style={styles.problem}>{durationProblem}</Text>}
         <ModifierList entries={[...blockEntries, ...partEntries(part, (p) => setPart(0, p), own)]} />
+        {total}
         <Text style={[styles.label, styles.spaced]}>EXERCISES</Text>
-        <LinesEditor set={part} onChange={(p) => setPart(0, p)} problems={own} exercises={exercises} />
+        <LinesEditor set={part} onChange={(p) => setPart(0, p)} problems={own} />
         <Pressable onPress={() => onChange(addPart(draft))} hitSlop={6}>
           <Text style={[styles.addSmall, styles.addPart]}>+ PART</Text>
         </Pressable>
@@ -285,6 +312,7 @@ function PartsEditor({
       {duration && <View style={[styles.paramRow, styles.spaced]}>{duration}</View>}
       {durationProblem && <Text style={styles.problem}>{durationProblem}</Text>}
       <ModifierList entries={blockEntries} />
+      {total}
       {draft.parts.map((part, p) => {
         const own = partProblems(problems, p);
         return (
@@ -308,7 +336,7 @@ function PartsEditor({
             {own.kind && <Text style={styles.problem}>{own.kind}</Text>}
             {part.kind === 'rounds' && <RoundsParams part={part} onChange={(next) => setPart(p, next)} problems={own} />}
             <ModifierList entries={partEntries(part, (next) => setPart(p, next), own)} />
-            <LinesEditor set={part} onChange={(next) => setPart(p, next)} problems={own} exercises={exercises} />
+            <LinesEditor set={part} onChange={(next) => setPart(p, next)} problems={own} />
           </View>
         );
       })}
@@ -361,13 +389,11 @@ function EmomEditor({
   draft,
   onChange,
   problems,
-  exercises,
   blockEntries,
 }: {
   draft: EmomDraft;
   onChange: (draft: Draft) => void;
   problems: DraftProblems;
-  exercises: Exercise[];
   blockEntries: ModifierEntry[];
 }) {
   // The interval's name (minute only at 60 s) and the total time once both fields are valid.
@@ -404,7 +430,7 @@ function EmomEditor({
       {problems.intervals && <Text style={styles.problem}>{problems.intervals}</Text>}
       <ModifierList entries={blockEntries} />
       <Text style={[styles.label, styles.spaced]}>{`${emomUnit} SEQUENCE (REPEATS)`}</Text>
-      <LinesEditor set={draft} onChange={onChange} problems={problems} exercises={exercises} emomUnit={emomUnit} />
+      <LinesEditor set={draft} onChange={onChange} problems={problems} emomUnit={emomUnit} />
     </>
   );
 }
@@ -415,13 +441,11 @@ function LinesEditor<T extends LineSet>({
   set,
   onChange,
   problems,
-  exercises,
   emomUnit,
 }: {
   set: T;
   onChange: (set: T) => void;
   problems: DraftProblems;
-  exercises: Exercise[];
   emomUnit?: 'MINUTE' | 'INTERVAL';
 }) {
   // Which line the picker fills: an index, or null when closed.
@@ -438,6 +462,21 @@ function LinesEditor<T extends LineSet>({
     : [];
 
   const update = (index: number, patch: Partial<LineFields>) => onChange(updateLineFields(set, index, patch));
+
+  // The picker is hosted by the editor screen (`ExercisePickerHost`); the pick goes to this render's `update`,
+  // read through a ref so a line added just before opening it is already in `set`.
+  const openPicker = useExercisePicker();
+  const pickRef = useRef<(exercise: Exercise) => void>(() => {});
+  useEffect(() => {
+    pickRef.current = (exercise) => {
+      if (pickerFor != null) update(pickerFor, { exercise: { id: exercise.id, name: exercise.name } });
+      setPickerFor(null);
+    };
+  });
+  const picking = pickerFor != null;
+  useEffect(() => {
+    if (picking) openPicker({ onPick: (exercise) => pickRef.current(exercise), onClose: () => setPickerFor(null) });
+  }, [picking, openPicker]);
   const repsOf = (i: number): string =>
     part?.kind === 'rounds' ? forTimeReps(part, part.rows[i], 0) : part ? part.rows[i].reps : emom!.slots.flat()[i].reps;
 
@@ -555,15 +594,6 @@ function LinesEditor<T extends LineSet>({
       </Pressable>
       {problems.lines && <Text style={styles.problem}>{problems.lines}</Text>}
 
-      <ExercisePicker
-        visible={pickerFor != null}
-        exercises={exercises}
-        onClose={() => setPickerFor(null)}
-        onPick={(exercise) => {
-          if (pickerFor != null) update(pickerFor, { exercise: { id: exercise.id, name: exercise.name } });
-          setPickerFor(null);
-        }}
-      />
     </>
   );
 }
@@ -735,6 +765,10 @@ const styles = StyleSheet.create({
   },
   modifierLabel: {
     marginRight: 8,
+  },
+  // REST AT's MIN / SEC after their fields (change rest-window).
+  unitLabel: {
+    marginLeft: 6,
   },
   textInput: {
     flexGrow: 1,

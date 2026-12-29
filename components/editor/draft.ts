@@ -49,7 +49,13 @@ export type PartDraft = RoundsPart | AmrapPart;
  * added, '' when added but empty) when no part is an AMRAP, its required duration
  * (a parameter, read as `minutes ?? ''`) when the last part is.
  */
-export type ContinuousDraft = { format: 'continuous'; name: string; minutes?: string; parts: PartDraft[] };
+/**
+ * `restWindow` (change rest-window): the REST AT modifier, a rest at a fixed clock time —
+ * `at` in whole minutes, `seconds` its length; absent when not added, both '' when added
+ * but empty, meaning none.
+ */
+export type ContinuousDraft = { format: 'continuous'; name: string; minutes?: string; restWindow?: RestWindowDraft; parts: PartDraft[] };
+export type RestWindowDraft = { at: string; seconds: string };
 /**
  * `every`: interval length in seconds (10–600); `intervals`: how many (change emom-interval-length).
  * `slots`: the interval sequence, each a non-empty list of lines done in order (change
@@ -445,6 +451,37 @@ function validatePart(part: PartDraft, last: boolean): DraftProblems {
   return problems;
 }
 
+/** Whether a REST AT was added with something in it (change rest-window): both fields empty mean none. */
+function restWindowSet(draft: ContinuousDraft): boolean {
+  const rest = draft.restWindow;
+  return rest != null && (rest.at.trim() !== '' || rest.seconds.trim() !== '');
+}
+
+// REST AT (change rest-window): AT at least 1 minute and below a set duration or cap, REST 1–600 s.
+function restWindowProblems(draft: ContinuousDraft): DraftProblems {
+  if (!restWindowSet(draft)) return {};
+  const problems: DraftProblems = {};
+  const at = parseCount(draft.restWindow!.at);
+  const minutes = parseCount(draft.minutes ?? '');
+  if (at == null) problems.restWindowAt = 'Rest must start at 1 minute or later';
+  else if (minutes != null && at >= minutes) problems.restWindowAt = 'Rest must start before the time ends';
+  const seconds = parseCount(draft.restWindow!.seconds);
+  if (seconds == null || seconds > 600) problems.restWindowSeconds = 'Rest must be 1 to 600 seconds';
+  return problems;
+}
+
+/**
+ * The block's length on the clock as "m:ss" — its duration or cap plus a valid REST AT
+ * (change rest-window) — for the editor's TOTAL line; null without both.
+ */
+export function restWindowTotal(draft: Draft): string | null {
+  if (draft.format !== 'continuous' || !restWindowSet(draft)) return null;
+  const minutes = parseCount(draft.minutes ?? '');
+  if (minutes == null || Object.keys(restWindowProblems(draft)).length > 0) return null;
+  const total = minutes * 60 + count(draft.restWindow!.seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
 export function validateDraft(draft: Draft): DraftProblems {
   const problems: DraftProblems = {};
   if (savedName(draft) === '') problems.name = 'Name is required';
@@ -455,6 +492,7 @@ export function validateDraft(draft: Draft): DraftProblems {
     } else if ((draft.minutes ?? '').trim() !== '' && parseCount(draft.minutes ?? '') == null) {
       problems.minutes = 'Time cap must be 1 or more';
     }
+    Object.assign(problems, restWindowProblems(draft));
     draft.parts.forEach((part, p) => {
       for (const [key, problem] of Object.entries(validatePart(part, p === draft.parts.length - 1))) {
         problems[`part:${p}:${key}`] = problem;
@@ -531,7 +569,11 @@ function toStoredStructure(part: PartDraft): StoredStructure {
 export function draftToStoredBlock(draft: Draft): StoredWindowBlock {
   if (draft.format === 'continuous') {
     return {
-      clock: { kind: 'continuous', ...((draft.minutes ?? '').trim() !== '' ? { limitSeconds: count(draft.minutes ?? '') * 60 } : {}) },
+      clock: {
+        kind: 'continuous',
+        ...((draft.minutes ?? '').trim() !== '' ? { limitSeconds: count(draft.minutes ?? '') * 60 } : {}),
+        ...(restWindowSet(draft) ? { restWindow: { atSeconds: count(draft.restWindow!.at) * 60, seconds: count(draft.restWindow!.seconds) } } : {}),
+      },
       structures: draft.parts.map(toStoredStructure),
     };
   }
@@ -595,10 +637,12 @@ export function draftFromWindow(window: Window, name: string): Draft {
     };
   }
   const limit = window.clock.limitSeconds;
+  const rest = window.clock.restWindow;
   return {
     format: 'continuous',
     name,
     ...(limit ? { minutes: String(limit / 60) } : {}),
+    ...(rest ? { restWindow: { at: String(rest.atSeconds / 60), seconds: String(rest.seconds) } } : {}),
     parts: window.structures.map((structure): PartDraft => {
       if (structure.kind === 'cycle') {
         return {

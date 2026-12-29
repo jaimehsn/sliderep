@@ -26,6 +26,7 @@ import {
   removeBlock,
   removeLine,
   removePart,
+  restWindowTotal,
   setLineIncrement,
   setLineMax,
   setLineReps,
@@ -851,5 +852,56 @@ describe('AMRAP rest between rounds (change amrap-round-rest)', () => {
     expect(validateDraft(rounds)['part:0:rest']).toBe('Rest needs 2 rounds or more');
     expect(setPartKind(rounds, 0, 'amrap').parts[0]).toMatchObject({ kind: 'amrap', rest: '30' });
     expect('rest' in setPartKind(amrap(), 0, 'rounds').parts[0]).toBe(false);
+  });
+});
+
+describe('rest window (change rest-window)', () => {
+  const amrap = (restWindow?: { at: string; seconds: string }, minutes = '12'): ContinuousDraft => ({
+    format: 'continuous',
+    name: 'window',
+    minutes,
+    ...(restWindow ? { restWindow } : {}),
+    parts: [{ kind: 'amrap', rows: [{ ...emptyLine(), exercise: ex('burpees'), reps: '10' }] }],
+  });
+
+  it('round-trips a block with a window, and one without', () => {
+    const stored = draftToStoredBlock(amrap({ at: '6', seconds: '60' }));
+    expect(stored.clock).toEqual({ kind: 'continuous', limitSeconds: 720, restWindow: { atSeconds: 360, seconds: 60 } });
+    const back = draftFromWindow(configOf(amrap({ at: '6', seconds: '60' })).window, 'COPY') as ContinuousDraft;
+    expect(back.restWindow).toEqual({ at: '6', seconds: '60' });
+    expect(draftToStoredBlock(back)).toEqual(stored);
+    const plain = draftFromWindow(configOf(amrap()).window, 'COPY') as ContinuousDraft;
+    expect('restWindow' in plain).toBe(false);
+    expect('restWindow' in draftToStoredBlock(plain).clock).toBe(false);
+  });
+
+  it('flags a window at or past the duration', () => {
+    expect(validateDraft(amrap({ at: '12', seconds: '60' }))).toEqual({ restWindowAt: 'Rest must start before the time ends' });
+    expect(validateDraft(amrap({ at: '0', seconds: '60' }))).toEqual({ restWindowAt: 'Rest must start at 1 minute or later' });
+    expect(validateDraft(amrap({ at: '11', seconds: '60' }))).toEqual({});
+  });
+
+  it('flags a rest outside 1 to 600 seconds, or a missing field', () => {
+    expect(validateDraft(amrap({ at: '6', seconds: '700' }))).toEqual({ restWindowSeconds: 'Rest must be 1 to 600 seconds' });
+    expect(validateDraft(amrap({ at: '6', seconds: '' }))).toEqual({ restWindowSeconds: 'Rest must be 1 to 600 seconds' });
+  });
+
+  it('saves an added but empty window as none', () => {
+    expect(validateDraft(amrap({ at: '', seconds: '' }))).toEqual({});
+    expect(draftToStoredBlock(amrap({ at: '', seconds: '' }))).toEqual(draftToStoredBlock(amrap()));
+  });
+
+  it('shows the TOTAL on the clock once both are valid', () => {
+    expect(restWindowTotal(amrap({ at: '6', seconds: '60' }))).toBe('13:00');
+    expect(restWindowTotal(amrap({ at: '6', seconds: '45' }))).toBe('12:45');
+    expect(restWindowTotal(amrap({ at: '12', seconds: '60' }))).toBeNull();
+    expect(restWindowTotal(amrap())).toBeNull();
+    // An uncapped For Time has no total.
+    expect(restWindowTotal({ ...forTime(franPart), restWindow: { at: '5', seconds: '60' } })).toBeNull();
+  });
+
+  it('drops the window on a template switch', () => {
+    const switched = applyTemplate(amrap({ at: '6', seconds: '60' }), 'forTime') as ContinuousDraft;
+    expect('restWindow' in switched).toBe(false);
   });
 });

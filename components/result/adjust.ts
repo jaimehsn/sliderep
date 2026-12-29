@@ -1,4 +1,4 @@
-import { TaggedEvent, WodConfig, fold, intervalLines, isSequence, shapeOf } from '@/constants/wod-engine';
+import { TaggedEvent, WodConfig, fold, intervalLines, isIntervalWindow, isSequence, shapeOf } from '@/constants/wod-engine';
 import type { LogEntry } from '@/components/judge/types';
 import { WodResult, blockLogs, combineBlockResults, deriveResult } from '@/components/result/replay';
 import type { AdjustmentChange } from '@/db/session-adjustments';
@@ -57,6 +57,14 @@ function review(config: WodConfig, log: LogEntry[], accepted: Set<number>): Revi
     else groups.set(key, [e]);
   }
 
+  // Change rest-window: time is given back in work time, the clock without its rest
+  // window, so no event moves into the window and the window itself stays put.
+  const restWindow = isIntervalWindow(config.window) ? undefined : config.window.clock.restWindow;
+  const from = restWindow ? restWindow.atSeconds * 1000 : Infinity;
+  const length = restWindow ? restWindow.seconds * 1000 : 0;
+  const toWork = (t: number) => (t < from ? t : t - length);
+  const toClock = (w: number) => (w < from ? w : w + length);
+
   const surplus = new Set<TaggedEvent>();
   const shifts: { after: number; by: number }[] = [];
   for (const events of groups.values()) {
@@ -68,13 +76,19 @@ function review(config: WodConfig, log: LogEntry[], accepted: Set<number>): Revi
     if (shapeOf(config) !== 'rounds') continue;
     // Only a position that was complete gives time back.
     const original = nthValid(events, target, (e) => e.ok);
-    if (original !== -1) shifts.push({ after: events[original].t, by: events[original].t - events[completes].t });
+    if (original !== -1) {
+      const after = toWork(events[original].t);
+      shifts.push({ after, by: after - toWork(events[completes].t) });
+    }
   }
 
   const shiftOf = (t: number) => shifts.reduce((sum, s) => (t > s.after ? sum + s.by : sum), 0);
   const kept = inPlay.filter((e) => !surplus.has(e));
   return {
-    log: kept.map((e, k) => ({ id: e.id ?? k, ok: isValid(e), t: e.t - shiftOf(e.t) })),
+    log: kept.map((e, k) => {
+      const w = toWork(e.t);
+      return { id: e.id ?? k, ok: isValid(e), t: toClock(w - shiftOf(w)) };
+    }),
     noReps: inPlay
       .filter((e) => !e.ok && e.id != null)
       .map((e) => ({

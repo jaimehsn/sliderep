@@ -52,7 +52,7 @@ export type StoredStructure =
  * fields are stored only when set.
  */
 export type StoredWindowBlock = (
-  | { clock: { kind: 'continuous'; limitSeconds?: number }; structures: StoredStructure[] }
+  | { clock: { kind: 'continuous'; limitSeconds?: number; restWindow?: { atSeconds: number; seconds: number } }; structures: StoredStructure[] }
   | { clock: { kind: 'intervals'; everySeconds: number; count: number; workSeconds?: number; stopOnMiss?: boolean }; intervals: StoredLine[][] }
 ) & { restAfterSeconds?: number };
 
@@ -158,8 +158,14 @@ function windowFromWindowBlock(id: string, stored: StoredWindowBlock, exerciseNa
     };
   }
   if (stored.clock.kind !== 'continuous') fail(`unknown clock ${stored.clock.kind}`);
-  const { limitSeconds } = stored.clock as { limitSeconds?: number };
+  const { limitSeconds, restWindow } = stored.clock as { limitSeconds?: number; restWindow?: { atSeconds: number; seconds: number } };
   if (limitSeconds != null && !(limitSeconds > 0)) fail(`time limit of ${limitSeconds} s`);
+  // A rest at a fixed clock time (change rest-window): at a whole minute, 1–600 s long.
+  if (restWindow != null) {
+    const { atSeconds, seconds } = restWindow;
+    if (!(Number.isInteger(atSeconds) && atSeconds > 0 && atSeconds % 60 === 0)) fail(`rest window at ${atSeconds} s`);
+    if (!(Number.isInteger(seconds) && seconds >= 1 && seconds <= 600)) fail(`rest window of ${seconds} s`);
+  }
   const structures: Structure[] = stored.structures.map((s) => {
     if (s.kind === 'rounds') {
       return { kind: 'rounds', rounds: s.rounds.map(toLines), ...(s.restSeconds != null ? { restSeconds: s.restSeconds } : {}) };
@@ -168,7 +174,14 @@ function windowFromWindowBlock(id: string, stored: StoredWindowBlock, exerciseNa
     if (s.kind === 'cycle') return { kind: 'cycle', lines: toLines(s.lines), ...(s.restSeconds != null ? { restSeconds: s.restSeconds } : {}) };
     return fail(`unknown structure ${(s as { kind: string }).kind}`);
   });
-  return { clock: { kind: 'continuous', ...(limitSeconds != null ? { limitSeconds } : {}) }, structures };
+  return {
+    clock: {
+      kind: 'continuous',
+      ...(limitSeconds != null ? { limitSeconds } : {}),
+      ...(restWindow != null ? { restWindow: { atSeconds: restWindow.atSeconds, seconds: restWindow.seconds } } : {}),
+    },
+    structures,
+  };
 }
 
 // `maxAllowed`: a window-shaped interval block's line, the only place a MAX line is stored (change max-lines).

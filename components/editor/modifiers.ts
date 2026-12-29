@@ -9,6 +9,7 @@
 import {
   BlockDraft,
   EmomDraft,
+  RestWindowDraft,
   LineSet,
   PartDraft,
   endsInAmrap,
@@ -23,6 +24,7 @@ import {
 
 export type ModifierId =
   | 'timeCap'
+  | 'restWindow'
   | 'work'
   | 'stopOnMiss'
   | 'restAfter'
@@ -34,12 +36,14 @@ export type ModifierId =
 
 /**
  * How a modifier's row looks: `number` and `text` take a value, `option` is on
- * while shown, `repDescription` is EACH REP's amount and unit.
+ * while shown, `repDescription` is EACH REP's amount and unit, `restWindow` is REST
+ * AT's two fields, AT (MIN) and REST (SEC) (change rest-window).
  */
-export type ModifierKind = 'number' | 'text' | 'option' | 'repDescription';
+export type ModifierKind = 'number' | 'text' | 'option' | 'repDescription' | 'restWindow';
 
 export const MODIFIERS: Record<ModifierId, { menuLabel: string; rowLabel: string; kind: ModifierKind }> = {
   timeCap: { menuLabel: 'TIME CAP', rowLabel: 'TIME CAP (MIN)', kind: 'number' },
+  restWindow: { menuLabel: 'REST AT', rowLabel: 'REST AT', kind: 'restWindow' },
   work: { menuLabel: 'WORK', rowLabel: 'WORK (SEC)', kind: 'number' },
   stopOnMiss: { menuLabel: 'STOP AT FIRST MISSED INTERVAL', rowLabel: 'STOP AT FIRST MISSED INTERVAL', kind: 'option' },
   restAfter: { menuLabel: 'REST AFTER', rowLabel: 'REST AFTER (SEC)', kind: 'number' },
@@ -50,16 +54,17 @@ export const MODIFIERS: Record<ModifierId, { menuLabel: string; rowLabel: string
   max: { menuLabel: 'MAX', rowLabel: 'MAX', kind: 'option' },
 };
 
-// ─── Block: TIME CAP, WORK, STOP AT FIRST MISSED INTERVAL, REST AFTER ──────
+// ─── Block: TIME CAP, REST AT, WORK, STOP AT FIRST MISSED INTERVAL, REST AFTER ──────
 
 /**
  * The block modifiers that apply, in order. TIME CAP only on a block of ROUNDS
- * parts (a block ending in AMRAP shows its duration as a parameter); REST AFTER
- * only when the screen says the block has one (every block but the last).
+ * parts (a block ending in AMRAP shows its duration as a parameter); REST AT on any
+ * FOR TIME or AMRAP block (change rest-window); REST AFTER only when the screen says
+ * the block has one (every block but the last).
  */
 export function blockModifiers(block: BlockDraft, { restAfter }: { restAfter: boolean }): ModifierId[] {
   const { draft } = block;
-  const ids: ModifierId[] = draft.format === 'emom' ? ['work', 'stopOnMiss'] : endsInAmrap(draft) ? [] : ['timeCap'];
+  const ids: ModifierId[] = draft.format === 'emom' ? ['work', 'stopOnMiss'] : endsInAmrap(draft) ? ['restWindow'] : ['timeCap', 'restWindow'];
   return restAfter ? [...ids, 'restAfter'] : ids;
 }
 
@@ -68,6 +73,8 @@ export function blockModifierOn(block: BlockDraft, id: ModifierId): boolean {
   switch (id) {
     case 'timeCap':
       return draft.format === 'continuous' && !endsInAmrap(draft) && draft.minutes !== undefined;
+    case 'restWindow':
+      return draft.format === 'continuous' && draft.restWindow !== undefined;
     case 'work':
       return draft.format === 'emom' && draft.work !== undefined;
     case 'stopOnMiss':
@@ -95,7 +102,28 @@ export function setBlockModifierValue(block: BlockDraft, id: ModifierId, value: 
   if (id === 'work' && draft.format === 'emom') return { ...block, draft: withField(draft, 'work', value) };
   if (id === 'restAfter') return withField(block, 'restAfter', value);
   if (id === 'stopOnMiss' && draft.format === 'emom') return { ...block, draft: { ...draft, stopOnMiss: value !== undefined } };
+  // REST AT: any string adds it empty (keeping fields already typed), undefined removes it.
+  if (id === 'restWindow' && draft.format === 'continuous') {
+    if (value === undefined) return { ...block, draft: withRestWindow(draft, undefined) };
+    return { ...block, draft: withRestWindow(draft, draft.restWindow ?? { at: '', seconds: '' }) };
+  }
   return block;
+}
+
+/** REST AT's two fields, or undefined when not added (change rest-window). */
+export function blockRestWindow(block: BlockDraft): RestWindowDraft | undefined {
+  return block.draft.format === 'continuous' ? block.draft.restWindow : undefined;
+}
+
+/** Sets REST AT's fields on a FOR TIME or AMRAP block. */
+export function setBlockRestWindow(block: BlockDraft, restWindow: RestWindowDraft): BlockDraft {
+  return block.draft.format === 'continuous' ? { ...block, draft: withRestWindow(block.draft, restWindow) } : block;
+}
+
+function withRestWindow<D extends { restWindow?: RestWindowDraft }>(draft: D, restWindow: RestWindowDraft | undefined): D {
+  if (restWindow !== undefined) return { ...draft, restWindow };
+  const { restWindow: _removed, ...rest } = draft;
+  return rest as D;
 }
 
 export function addBlockModifier(block: BlockDraft, id: ModifierId): BlockDraft {

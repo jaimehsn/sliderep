@@ -1,0 +1,128 @@
+{
+  "result": {
+    "scoreLabel": "SCORE",
+    "scoreValue": "3 + 29",
+    "splits": [
+      {
+        "label": "Round 1 — PULL-UPS",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": 20000,
+        "lapMs": 20000,
+        "roundIdx": 0,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 1 — PUSH-UPS",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 60000,
+        "lapMs": 40000,
+        "roundIdx": 0,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 1 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 120000,
+        "lapMs": 60000,
+        "roundIdx": 0,
+        "exIdx": 2
+      },
+      {
+        "label": "Round 2 — PULL-UPS",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": 140000,
+        "lapMs": 20000,
+        "roundIdx": 1,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 2 — PUSH-UPS",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 180000,
+        "lapMs": 40000,
+        "roundIdx": 1,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 2 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 240000,
+        "lapMs": 60000,
+        "roundIdx": 1,
+        "exIdx": 2
+      },
+      {
+        "label": "Round 3 — PULL-UPS",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": 260000,
+        "lapMs": 20000,
+        "roundIdx": 2,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 3 — PUSH-UPS",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 300000,
+        "lapMs": 40000,
+        "roundIdx": 2,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 3 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 421000,
+        "lapMs": 121000,
+        "roundIdx": 2,
+        "exIdx": 2
+      },
+      {
+        "label": "Round 4 — PULL-UPS",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": 441000,
+        "lapMs": 20000,
+        "roundIdx": 3,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 4 — PUSH-UPS",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 481000,
+        "lapMs": 40000,
+        "roundIdx": 3,
+        "exIdx": 1
+      },
+      {
+        "label": "Round 4 — AIR SQUATS",
+        "reps": 14,
+        "target": 15,
+        "completed": false,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 3,
+        "exIdx": 2
+      }
+    ]
+  }
+}

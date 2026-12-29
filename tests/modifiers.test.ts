@@ -17,6 +17,7 @@ import {
   addPartModifier,
   blockModifierOn,
   blockModifiers,
+  blockRestWindow,
   lineModifierOn,
   lineModifierValue,
   lineModifiers,
@@ -27,6 +28,7 @@ import {
   removeLineModifier,
   removePartModifier,
   setBlockModifierValue,
+  setBlockRestWindow,
   setLineModifierValue,
   setPartModifierValue,
 } from '@/components/editor/modifiers';
@@ -47,14 +49,14 @@ describe('block modifiers', () => {
     expect(blockModifiers(block('emom'), { restAfter: false })).toEqual(['work', 'stopOnMiss']);
   });
 
-  it('a block of ROUNDS parts offers TIME CAP, a block ending in AMRAP none', () => {
-    expect(blockModifiers(block('forTime'), { restAfter: false })).toEqual(['timeCap']);
-    expect(blockModifiers(block('buyInAmrap'), { restAfter: false })).toEqual([]);
-    expect(blockModifiers(block('amrap'), { restAfter: false })).toEqual([]);
+  it('a block of ROUNDS parts offers TIME CAP, a block ending in AMRAP none; both offer REST AT', () => {
+    expect(blockModifiers(block('forTime'), { restAfter: false })).toEqual(['timeCap', 'restWindow']);
+    expect(blockModifiers(block('buyInAmrap'), { restAfter: false })).toEqual(['restWindow']);
+    expect(blockModifiers(block('amrap'), { restAfter: false })).toEqual(['restWindow']);
   });
 
   it('REST AFTER is offered only when asked for', () => {
-    expect(blockModifiers(block('forTime'), { restAfter: true })).toEqual(['timeCap', 'restAfter']);
+    expect(blockModifiers(block('forTime'), { restAfter: true })).toEqual(['timeCap', 'restWindow', 'restAfter']);
     expect(blockModifiers(block('emom'), { restAfter: true })).toEqual(['work', 'stopOnMiss', 'restAfter']);
   });
 
@@ -86,6 +88,27 @@ describe('block modifiers', () => {
   });
 });
 
+describe('REST AT (change rest-window)', () => {
+  it('is offered on FOR TIME and AMRAP blocks, not on an EMOM', () => {
+    expect(blockModifiers(block('forTime'), { restAfter: false })).toContain('restWindow');
+    expect(blockModifiers(block('amrap'), { restAfter: false })).toContain('restWindow');
+    expect(blockModifiers(block('emom'), { restAfter: false })).not.toContain('restWindow');
+  });
+
+  it('adds empty, takes its two fields and removes', () => {
+    const added = addBlockModifier(block('amrap'), 'restWindow');
+    expect(blockModifierOn(added, 'restWindow')).toBe(true);
+    expect(blockRestWindow(added)).toEqual({ at: '', seconds: '' });
+    const set = setBlockRestWindow(added, { at: '6', seconds: '60' });
+    expect(blockRestWindow(set)).toEqual({ at: '6', seconds: '60' });
+    // Adding again keeps what was typed.
+    expect(blockRestWindow(addBlockModifier(set, 'restWindow'))).toEqual({ at: '6', seconds: '60' });
+    const removed = removeBlockModifier(set, 'restWindow');
+    expect(blockModifierOn(removed, 'restWindow')).toBe(false);
+    expect('restWindow' in removed.draft).toBe(false);
+  });
+});
+
 describe('part modifiers', () => {
   it('REST BETWEEN ROUNDS is offered from 2 rounds, or while on', () => {
     expect(partModifiers(roundsPart('1'))).toEqual([]);
@@ -105,7 +128,7 @@ describe('part modifiers', () => {
 
   it('a one-block AMRAP offers the rest and no TIME CAP', () => {
     const amrap = block('amrap').draft as ContinuousDraft;
-    expect(blockModifiers(block('amrap'), { restAfter: false })).toEqual([]);
+    expect(blockModifiers(block('amrap'), { restAfter: false })).toEqual(['restWindow']);
     expect(partModifiers(amrap.parts[0])).toEqual(['restBetweenRounds']);
   });
 

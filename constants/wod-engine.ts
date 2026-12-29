@@ -105,8 +105,14 @@ export function maxSegment(line: WodLine | undefined): Segment | null {
 // needs a limit, counted from the window's start. Each interval entry holds exactly
 // one `once`. `buildWodConfig` rejects anything else.
 
-/** A clock that runs once: `limitSeconds` is a For Time's cap or an AMRAP's duration. */
-export type ContinuousClock = { kind: 'continuous'; limitSeconds?: number };
+/**
+ * A clock that runs once: `limitSeconds` is a For Time's cap or an AMRAP's duration,
+ * in work time. `restWindow` (change rest-window): one rest at a fixed clock time,
+ * `atSeconds` (a whole minute) for `seconds`; the clock runs on through it, so a
+ * limit ends that much later on the clock.
+ */
+export type ContinuousClock = { kind: 'continuous'; limitSeconds?: number; restWindow?: RestWindow };
+export type RestWindow = { atSeconds: number; seconds: number };
 
 /** Every `everySeconds` (10–600), `count` times; optional work time per interval and stop at the first miss. */
 export type IntervalClock = {
@@ -224,10 +230,25 @@ function lineLists(window: Window): WodLine[][] {
   return shape === 'rounds' ? roundsOf(window) : shape === 'cycle' ? [cycleOf(window)] : sequenceOf(window);
 }
 
-/** The window's length in seconds: the continuous limit (cap or duration), or count × interval; 0 for none. */
+/** The window's length in seconds: the continuous limit (cap or duration), or count × interval; 0 for none. Work time: what the mode, description and duration line show. */
 function windowSeconds(window: Window): number {
   if (isIntervalWindow(window)) return window.clock.count * window.clock.everySeconds;
   return window.clock.limitSeconds ?? 0;
+}
+
+/** A continuous window's rest at a fixed clock time, if any (change rest-window). */
+function restWindowOf(window: Window): RestWindow | undefined {
+  return isIntervalWindow(window) ? undefined : window.clock.restWindow;
+}
+
+/**
+ * The window's length on the clock (change rest-window): its limit plus a rest window,
+ * which always starts before the limit; 0 for no limit. What `totalSeconds` holds.
+ */
+function clockSeconds(window: Window): number {
+  const limit = windowSeconds(window);
+  const rest = restWindowOf(window);
+  return limit > 0 && rest ? limit + rest.seconds : limit;
 }
 
 /** A one-part 'rounds' or 'cycle' window's rest between rounds — what its description and duration line show (cycle: change amrap-round-rest). */
@@ -281,6 +302,11 @@ function checkWindow(window: Window): void {
     if (s.kind === 'cycle' && i !== structures.length - 1) throw new Error('A "cycle" can only be the last structure');
   });
   if (cycleOf(window).length > 0 && !window.clock.limitSeconds) throw new Error('A "cycle" needs a time limit');
+  const rest = window.clock.restWindow;
+  if (rest) {
+    if (!(rest.atSeconds > 0) || !(rest.seconds > 0)) throw new Error('A rest window needs a positive start and length');
+    if (window.clock.limitSeconds && rest.atSeconds >= window.clock.limitSeconds) throw new Error('A rest window starts before the limit');
+  }
   if (lineLists(window).flat().some((l) => l.max)) throw new Error('A continuous window holds no MAX line');
 }
 
@@ -404,7 +430,18 @@ function describeMode(window: Window): string {
   return `${prefix} · ${isIntervalWindow(window) ? window.clock.count : 0}`;
 }
 
+// A rest window's reading (change rest-window): "60 s rest at 6:00".
+function restWindowText(window: Window): string | undefined {
+  const rest = restWindowOf(window);
+  return rest ? `${rest.seconds} s rest at ${formatLength(rest.atSeconds)}` : undefined;
+}
+
 function describeContent(window: Window): string {
+  const restAt = restWindowText(window);
+  return describeWithoutRestWindow(window) + (restAt ? ` · ${restAt}` : '');
+}
+
+function describeWithoutRestWindow(window: Window): string {
   const shape = windowShape(window);
   // A For Time's limit is its time cap (change for-time-cap).
   const cap = shape === 'rounds' && windowSeconds(window) ? ` · ${windowSeconds(window) / 60} min cap` : '';
@@ -451,7 +488,7 @@ export function buildWodConfig(name: string, window: Window): WodConfig {
     name,
     description: describeContent(window),
     timerMode: shape === 'rounds' ? 'elapsed' : shape === 'cycle' ? 'remaining' : 'minLeft',
-    totalSeconds: windowSeconds(window),
+    totalSeconds: clockSeconds(window),
     advanceMode: shape === 'perInterval' ? 'onClock' : 'onTarget',
     engineVersion: ENGINE_VERSION,
     exercises: summarize(window),
@@ -608,14 +645,21 @@ export function durationLine(config: WodConfig): string | null {
   // Each block of a sequence has its own line (change multi-block-workouts).
   if (isSequence(config)) return null;
   const parts: string[] = [];
-  const m = Math.floor(config.totalSeconds / 60);
-  if (config.totalSeconds > 0) {
+  // Minutes of work: the limit, without a rest window (change rest-window).
+  const limit = windowSeconds(config.window);
+  const m = Math.floor(limit / 60);
+  if (limit > 0) {
     parts.push(capSeconds(config) != null ? `${m} min cap` : stopsOnMiss(config) ? `${m} min max · until failure` : `${m} min`);
   }
   const rest = restBetweenRounds(config.window);
   if (rest) parts.push(`${rest} s rest between rounds`);
   const work = workOf(config.window);
   if (work) parts.push(`${work} s work / ${intervalSeconds(config) - work} s rest`);
+  const restAt = restWindowText(config.window);
+  if (restAt) {
+    parts.push(restAt);
+    if (limit > 0) parts.push(`${formatLength(config.totalSeconds)} total`);
+  }
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
@@ -782,7 +826,13 @@ export function isResting(config: WodConfig, state: EngineState): boolean {
     const seq = state.seq!;
     return seq.restUntil != null || isResting(config.parts[seq.idx], seq.inner);
   }
-  return state.restUntil != null || inIntervalRest(config, state.t);
+  return state.restUntil != null || inIntervalRest(config, state.t) || inRestWindow(config, state.t);
+}
+
+/** Whether `t` (ms) is inside a continuous block's rest window (change rest-window): a clock phase, no state. */
+function inRestWindow(config: WodConfig, t: number): boolean {
+  const rest = restWindowOf(config.window);
+  return rest != null && t >= rest.atSeconds * 1000 && t < (rest.atSeconds + rest.seconds) * 1000;
 }
 
 /** Seconds left in the current rest (0 when not resting). */
@@ -792,6 +842,12 @@ export function restLeftSeconds(config: WodConfig, state: EngineState): number {
     const seq = state.seq!;
     if (seq.restUntil == null) return restLeftSeconds(config.parts[seq.idx], seq.inner);
     return Math.max(0, Math.ceil((seq.restUntil - state.t) / 1000));
+  }
+  // A rest window and a rest between rounds overlap into one rest, to the later end (change rest-window).
+  const rest = restWindowOf(config.window);
+  if (rest && inRestWindow(config, state.t)) {
+    const end = Math.max((rest.atSeconds + rest.seconds) * 1000, state.restUntil ?? 0);
+    return Math.max(0, Math.ceil((end - state.t) / 1000));
   }
   const end = state.restUntil ?? (Math.floor(state.t / (intervalSeconds(config) * 1000)) + 1) * intervalSeconds(config) * 1000;
   return Math.max(0, Math.ceil((end - state.t) / 1000));

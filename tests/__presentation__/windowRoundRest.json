@@ -1,0 +1,32 @@
+{
+  "mode": "5 ROUNDS FOR TIME",
+  "description": "5 rounds · burpees + air squats · 60 s rest · 60 s rest at 5:00",
+  "exercises": [
+    {
+      "name": "BURPEES",
+      "detail": "10 reps"
+    },
+    {
+      "name": "AIR SQUATS",
+      "detail": "15 reps"
+    }
+  ],
+  "durationLine": "60 s rest between rounds · 60 s rest at 5:00",
+  "timerMode": "elapsed",
+  "totalSeconds": 0,
+  "advanceMode": "onTarget",
+  "engineVersion": 1,
+  "view": {
+    "exerciseName": "BURPEES",
+    "target": 10,
+    "done": 0,
+    "kpi": {
+      "label": "round",
+      "current": 1,
+      "total": 5
+    },
+    "timerStr": "00:00",
+    "timerLabel": "elapsed",
+    "blockLabel": null
+  }
+}

@@ -152,21 +152,21 @@ export default function LibraryDetailScreen() {
             onPress={() => router.push({ pathname: '/library/new', params: { edit: workout.id } })}
             style={({ pressed }) => [styles.actionBtn, styles.actionGapRight, pressed && styles.closeBtnPressed]}
           >
-            <Text style={styles.actionText}>EDIT</Text>
+            <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>EDIT</Text>
           </Pressable>
         )}
         <Pressable
           onPress={() => withProfile(profile, () => router.push({ pathname: '/library/new', params: { from: workout.id } }))}
           style={({ pressed }) => [styles.actionBtn, pressed && styles.closeBtnPressed]}
         >
-          <Text style={styles.actionText}>DUPLICATE</Text>
+          <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>DUPLICATE</Text>
         </Pressable>
         {editable && (
           <Pressable
             onPress={confirmDelete}
             style={({ pressed }) => [styles.actionBtn, styles.actionGap, pressed && styles.closeBtnPressed]}
           >
-            <Text style={[styles.actionText, styles.archiveText]}>DELETE</Text>
+            <Text style={[styles.actionText, styles.archiveText]} numberOfLines={1} adjustsFontSizeToFit>DELETE</Text>
           </Pressable>
         )}
         {archivable && (
@@ -174,7 +174,7 @@ export default function LibraryDetailScreen() {
             onPress={confirmArchive}
             style={({ pressed }) => [styles.actionBtn, styles.actionGap, pressed && styles.closeBtnPressed]}
           >
-            <Text style={[styles.actionText, styles.archiveText]}>ARCHIVE</Text>
+            <Text style={[styles.actionText, styles.archiveText]} numberOfLines={1} adjustsFontSizeToFit>ARCHIVE</Text>
           </Pressable>
         )}
       </View>

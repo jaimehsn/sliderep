@@ -248,9 +248,9 @@ export function asWindowBlock(b: LegacyStoredBlock): StoredWindowBlock {
   return { clock, structures: [{ kind: 'rounds', rounds: b.lines, ...(b.restSeconds != null ? { restSeconds: b.restSeconds } : {}) }], ...after };
 }
 
-/** A golden case's workout: a built-in by id, or one of `SYNTHETIC_WORKOUTS` / `SHARED_CLOCK_WORKOUTS` / `MAX_LINE_WORKOUTS` / `MAX_DISTANCE_WORKOUTS` / `AMRAP_REST_WORKOUTS`. */
+/** A golden case's workout: a built-in by id, or one of `SYNTHETIC_WORKOUTS` / `SHARED_CLOCK_WORKOUTS` / `MAX_LINE_WORKOUTS` / `MAX_DISTANCE_WORKOUTS` / `AMRAP_REST_WORKOUTS` / `REST_WINDOW_WORKOUTS`. */
 export function workout(id: string): WodConfig {
-  const row = [...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS, ...MAX_DISTANCE_WORKOUTS, ...AMRAP_REST_WORKOUTS].find((w) => w.id === id);
+  const row = [...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS, ...MAX_DISTANCE_WORKOUTS, ...AMRAP_REST_WORKOUTS, ...REST_WINDOW_WORKOUTS].find((w) => w.id === id);
   return row ? parseWorkoutRow(row, names).config : builtin(id);
 }
 
@@ -732,5 +732,81 @@ export const AMRAP_REST_CASES: GoldenCase[] = [
     name: 'review-rested-amrap-completes-round',
     wodId: 'restedAmrap',
     ...reviewed([...run(2000, 29, 2000), accept(60000), { t: 62000, kind: 'rep' }, ...run(93000, 30, 2000), ...run(182000, 5, 2000)]),
+  },
+];
+
+// Change rest-window: a rest at a fixed clock time on a continuous block, in the window
+// stored shape. The duration or cap is work time; the clock runs on through the rest.
+const WINDOW_ROUND = [{ exerciseId: 'burpees', target: 10 }, { exerciseId: 'air-squats', target: 15 }];
+export const REST_WINDOW_WORKOUTS: WorkoutRow[] = [
+  {
+    // A 12-min AMRAP of 5 PULL-UPS, 10 PUSH-UPS, 15 AIR SQUATS, with 60 s of rest at 6:00: ends at 13:00.
+    id: 'windowAmrap',
+    name: 'WINDOW AMRAP',
+    blocks: JSON.stringify([{
+      clock: { kind: 'continuous', limitSeconds: 720, restWindow: { atSeconds: 360, seconds: 60 } },
+      structures: [{ kind: 'cycle', lines: CINDY_LINES }],
+    }]),
+  },
+  {
+    // 5 rounds of 10 BURPEES and 15 AIR SQUATS, 10 min cap, 60 s of rest at 5:00: capped at 11:00.
+    id: 'windowForTime',
+    name: 'WINDOW FOR TIME',
+    blocks: JSON.stringify([{
+      clock: { kind: 'continuous', limitSeconds: 600, restWindow: { atSeconds: 300, seconds: 60 } },
+      structures: [{ kind: 'rounds', rounds: [0, 1, 2, 3, 4].map(() => WINDOW_ROUND) }],
+    }]),
+  },
+  {
+    // The same 5 rounds, no cap, 60 s of rest between rounds and 60 s at 5:00, for the overlap.
+    id: 'windowRoundRest',
+    name: 'WINDOW ROUND REST',
+    blocks: JSON.stringify([{
+      clock: { kind: 'continuous', restWindow: { atSeconds: 300, seconds: 60 } },
+      structures: [{ kind: 'rounds', rounds: [0, 1, 2, 3, 4].map(() => WINDOW_ROUND), restSeconds: 60 }],
+    }]),
+  },
+];
+
+// WINDOW AMRAP: 89 reps every 4 s from 4 s (2 rounds + 14 AIR SQUATS of round 3 by 5:56).
+const WINDOW_AMRAP_BEFORE = run(4000, 89, 4000);
+// WINDOW FOR TIME, cases with no-reps: round 1's BURPEES at 9 by 0:27.
+const WINDOW_FT_START = run(3000, 9, 3000);
+
+export const REST_WINDOW_CASES: GoldenCase[] = [
+  // Then 30 reps every 4 s from 7:01: round 3's last AIR SQUAT, then round 4 to 29 of 30: 3 + 29.
+  { name: 'window-amrap-position-kept', wodId: 'windowAmrap', log: toLog([...WINDOW_AMRAP_BEFORE, ...run(421000, 30, 4000)]) },
+  // A rep at 6:20, in the window, doesn't count; round 3's last AIR SQUAT at 7:01: 3 + 0.
+  { name: 'window-amrap-rep-in-window', wodId: 'windowAmrap', log: toLog([...WINDOW_AMRAP_BEFORE, { t: 380000, kind: 'rep' }, { t: 421000, kind: 'rep' }]) },
+  // A rep every 3 s from 0:03 to 5:57 and from 7:03 to 12:57 (238 reps): 7 + 28, ending at 13:00.
+  { name: 'window-amrap-ends', wodId: 'windowAmrap', log: toLog([...run(3000, 119, 3000), ...run(423000, 119, 3000)]) },
+  // 99 reps every 3 s to 4:57, then 26 from 6:03: finished at 7:18, the window included.
+  { name: 'window-fortime-after', wodId: 'windowForTime', log: toLog([...run(3000, 99, 3000), ...run(363000, 26, 3000)]) },
+  // 125 reps every 2 s: finished at 4:10, before the window.
+  { name: 'window-fortime-before', wodId: 'windowForTime', log: toLog(run(2000, 125, 2000)) },
+  // 59 reps every 5 s to 4:55 and 59 from 6:05: capped at 11:00 with 118 reps.
+  { name: 'window-fortime-capped', wodId: 'windowForTime', log: toLog([...run(5000, 59, 5000), ...run(365000, 59, 5000)]) },
+  // Round 1 to 0:50, its rest to 1:50; round 2 from 1:52 every 7 s ends at 4:40, its rest
+  // would end at 5:40 but the window holds to 6:00; rounds 3–5 from 6:01, finished at 10:27.
+  {
+    name: 'window-round-rest-overlap',
+    wodId: 'windowRoundRest',
+    log: toLog([...run(2000, 25, 2000), ...run(112000, 25, 7000), ...run(361000, 25, 2000), ...run(470000, 25, 2000), ...run(579000, 25, 2000)]),
+  },
+  // Round 1's 10th BURPEE: a no-rep at 0:29 (accepted) before the rep at 0:31, then 89 reps to
+  // 4:58 and 26 from 6:01, finished at 7:16. Accepted, 2 s of work come back: the 6:01 rep
+  // moves before the window, and the TIME is 7:14.
+  {
+    name: 'review-window-fortime-before',
+    wodId: 'windowForTime',
+    ...reviewed([...WINDOW_FT_START, accept(29000), { t: 31000, kind: 'rep' }, ...run(34000, 89, 3000), ...run(361000, 26, 3000)]),
+  },
+  // Round 1's 10th BURPEE: a no-rep at 4:58 (accepted), then the rep at 6:01 after the window;
+  // then 115 reps every 2 s from 6:04, finished at 9:52. Accepted, only 3 s of work come back
+  // (the window doesn't count): the TIME is 9:49 and no event falls in the window.
+  {
+    name: 'review-window-fortime-across',
+    wodId: 'windowForTime',
+    ...reviewed([...WINDOW_FT_START, accept(298000), { t: 361000, kind: 'rep' }, ...run(364000, 115, 2000)]),
   },
 ];

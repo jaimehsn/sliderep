@@ -368,11 +368,11 @@ The last line of each EMOM interval SHALL offer a MAX modifier. A MAX line SHALL
 - **THEN** the copy opens with a MAX row on POWER SNATCHES and no reps
 
 ### Requirement: Modifiers
-A modifier SHALL be an optional setting of a block, part or line. The modifiers SHALL be: TIME CAP on a block whose parts are all ROUNDS; WORK and STOP AT FIRST MISSED INTERVAL on an EMOM block; REST AFTER on each block but the last of several; REST BETWEEN ROUNDS on a ROUNDS or AMRAP part; EACH REP and LOAD on any line; `+/ROUND` on an EMOM line that isn't MAX; MAX on the last line of an EMOM interval.
+A modifier SHALL be an optional setting of a block, part or line. The modifiers SHALL be: TIME CAP on a block whose parts are all ROUNDS; REST AT on a FOR TIME or AMRAP block; WORK and STOP AT FIRST MISSED INTERVAL on an EMOM block; REST AFTER on each block but the last of several; REST BETWEEN ROUNDS on a ROUNDS or AMRAP part; EACH REP and LOAD on any line; `+/ROUND` on an EMOM line that isn't MAX; MAX on the last line of an EMOM interval.
 
 #### Scenario: Modifiers of an EMOM block
 - **WHEN** the owner opens "+ MODIFIER" on an EMOM block of one block with no modifiers
-- **THEN** it offers WORK and STOP AT FIRST MISSED INTERVAL, and no TIME CAP or REST AFTER
+- **THEN** it offers WORK and STOP AT FIRST MISSED INTERVAL, and no TIME CAP, REST AT or REST AFTER
 
 #### Scenario: MAX only on an interval's last line
 - **WHEN** an EMOM interval is BURPEES 8 then POWER SNATCHES 5
@@ -384,7 +384,7 @@ A modifier SHALL be an optional setting of a block, part or line. The modifiers 
 
 #### Scenario: Modifiers of an AMRAP block
 - **WHEN** the owner opens "+ MODIFIER" on a one-block AMRAP with no modifiers
-- **THEN** it offers REST BETWEEN ROUNDS, and no TIME CAP
+- **THEN** it offers REST AT and REST BETWEEN ROUNDS, and no TIME CAP
 
 ### Requirement: Showing modifiers
 Each block, part and line SHALL show only the modifiers it has, each as a row with its value, when it has one, and a ✕. Required settings SHALL stay visible: EVERY, INTERVALS, ROUNDS, an AMRAP block's duration and reps. A block SHALL show its template, then its parameters, then its modifiers, then its exercises; a line its exercise, then its reps, then its modifiers. A block of one part SHALL show its block and part modifiers together.
@@ -419,3 +419,22 @@ Each block, part and line SHALL show only the modifiers it has, each as a row wi
 #### Scenario: Nothing left to add
 - **WHEN** a non-MAX EMOM line has EACH REP, LOAD and `+/ROUND`, and isn't its interval's last line
 - **THEN** the line shows no "+ MODIFIER"
+
+### Requirement: Rest window fields
+REST AT SHALL be one row of two fields: AT, in whole minutes, and REST, in seconds. Left empty, there is no window. When set, AT SHALL be a whole number of at least 1 and, on a block with a duration or cap, below it, and REST a whole number from 1 to 600, for SAVE to be accepted. With a valid duration or cap and window, the block SHALL show `TOTAL m:ss`, the length of its clock. DUPLICATE SHALL keep the window.
+
+#### Scenario: Creating a rested AMRAP
+- **WHEN** the owner creates a 12-minute AMRAP, adds REST AT 6 with REST 60, and saves
+- **THEN** the block showed TOTAL 13:00 and the saved workout rests 60 seconds at 6:00
+
+#### Scenario: Window after the end
+- **WHEN** a 12-minute AMRAP has REST AT 12 and the owner taps SAVE
+- **THEN** nothing is saved and AT is flagged
+
+#### Scenario: Invalid rest
+- **WHEN** REST AT has REST 700 and the owner taps SAVE
+- **THEN** nothing is saved and REST is flagged
+
+#### Scenario: Duplicating keeps the window
+- **WHEN** the owner duplicates that AMRAP
+- **THEN** the editor opens with a REST AT row set to 6 and 60

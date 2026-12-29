@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/text';
 
 import { Screen } from '@/components/screen';
@@ -14,12 +14,53 @@ type Props = {
   onClose: () => void;
 };
 
+/** What a line asks of the picker: what to do with the pick, and with a close without one. */
+type PickRequest = { onPick: (exercise: Exercise) => void; onClose: () => void };
+
+const PickerContext = createContext<((request: PickRequest) => void) | null>(null);
+
+/**
+ * Hosts the picker over the whole editor screen, so it opens as a layer of the screen's own window and not a
+ * `Modal`: on Android a `Modal` is a window of its own, which didn't follow the keyboard (the filtered list
+ * stayed blank while it was open), while the screen's window resizes for it. Wrap the editor screen's content.
+ */
+export function ExercisePickerHost({ exercises, children }: { exercises: Exercise[]; children: ReactNode }) {
+  const [request, setRequest] = useState<PickRequest | null>(null);
+  const open = useCallback((next: PickRequest) => setRequest(next), []);
+  return (
+    <PickerContext.Provider value={open}>
+      <View style={styles.host}>
+        {children}
+        <ExercisePicker
+          visible={request != null}
+          exercises={exercises}
+          onClose={() => {
+            request?.onClose();
+            setRequest(null);
+          }}
+          onPick={(exercise) => {
+            request?.onPick(exercise);
+            setRequest(null);
+          }}
+        />
+      </View>
+    </PickerContext.Provider>
+  );
+}
+
+/** Opens the picker of the enclosing `ExercisePickerHost`. */
+export function useExercisePicker() {
+  const open = useContext(PickerContext);
+  if (!open) throw new Error('useExercisePicker outside ExercisePickerHost');
+  return open;
+}
+
 /**
  * Full-screen catalog picker for an editor line (change wod-editor, design
  * decision 7): a case-insensitive substring search over the names, results
  * grouped by category in the Library's order. Hardware back closes it.
  */
-export function ExercisePicker({ visible, exercises, onPick, onClose }: Props) {
+function ExercisePicker({ visible, exercises, onPick, onClose }: Props) {
   const [query, setQuery] = useState('');
   const needle = query.trim().toUpperCase();
   const matches = needle === '' ? exercises : exercises.filter((e) => e.name.toUpperCase().includes(needle));
@@ -29,8 +70,21 @@ export function ExercisePicker({ visible, exercises, onPick, onClose }: Props) {
     onClose();
   };
 
+  // Hardware back closes the picker, not the editor.
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setQuery('');
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible, onClose]);
+
+  if (!visible) return null;
+
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={close}>
+    <View style={styles.overlay}>
       <Screen style={styles.root} minBottomPadding={24}>
         <View style={styles.header}>
           <TextInput
@@ -84,11 +138,21 @@ export function ExercisePicker({ visible, exercises, onPick, onClose }: Props) {
           })}
         </ScrollView>
       </Screen>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  host: {
+    flex: 1,
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
   root: {
     flex: 1,
     backgroundColor: colors.bg,
