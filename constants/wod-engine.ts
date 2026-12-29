@@ -318,6 +318,16 @@ function describedOnly(line: WodLine): boolean {
   return line.repDescription != null && line.target === 1;
 }
 
+// A line's step per round, as the breakdown shows it after its reps: "(+1)", "(-2)" (change round-ladders).
+function stepText(line: WodLine): string {
+  return line.increment ? ` (${line.increment > 0 ? '+' : ''}${line.increment})` : '';
+}
+
+// What a non-interval breakdown row shows: the amount, or "<reps> (±X)" for a ladder line (change round-ladders).
+function rowAmount(line: WodLine): string {
+  return line.increment ? `${line.target}${stepText(line)}` : amountOf(line);
+}
+
 // How much a line asks for: "21 reps", or "500 m" for a described single rep.
 function amountOf(line: WodLine): string {
   return describedOnly(line) ? `${line.repDescription!.amount} ${line.repDescription!.unit}` : `${line.target} reps`;
@@ -385,7 +395,7 @@ function summarize(window: Window): WodExercise[] {
   const rounds = roundsOf(window);
   if (shape === 'rounds' && (rounds.length === 1 || sameEveryRound(rounds))) {
     // Chipper (each line is its own station), or rounds that all repeat the first.
-    return rounds[0].map((l) => ({ name: l.exercise, detail: amountOf(l), note: lineNote(l) }));
+    return rounds[0].map((l) => ({ name: l.exercise, detail: rowAmount(l), note: lineNote(l) }));
   }
   if (shape === 'rounds') {
     // For Time: a fixed exercise order repeated every round, reps vary per round.
@@ -398,7 +408,7 @@ function summarize(window: Window): WodExercise[] {
   }
   if (shape === 'cycle') {
     // AMRAP: a single template, reps fixed every round.
-    return cycleOf(window).map((l) => ({ name: l.exercise, detail: amountOf(l), note: lineNote(l) }));
+    return cycleOf(window).map((l) => ({ name: l.exercise, detail: rowAmount(l), note: lineNote(l) }));
   }
   // perInterval: one row per interval of the sequence, its exercises joined by " + ".
   const per = windowInterval(window) === 60 ? 'min' : 'interval';
@@ -406,7 +416,7 @@ function summarize(window: Window): WodExercise[] {
     const notes = interval.map(lineNote).filter((n): n is string => n != null);
     return {
       name: interval.map((l) => l.exercise).join(' + '),
-      detail: `${interval.map((l) => `${l.max ? 'MAX' : describedOnly(l) ? amountOf(l) : l.target}${l.increment ? ` (+${l.increment})` : ''}`).join(' + ')} / ${per}`,
+      detail: `${interval.map((l) => `${l.max ? 'MAX' : describedOnly(l) ? amountOf(l) : l.target}${stepText(l)}`).join(' + ')} / ${per}`,
       note: notes.length > 0 ? notes.join(' · ') : undefined,
     };
   });
@@ -573,9 +583,16 @@ export function targetAt(config: WodConfig, pos: WodSession): number {
   if (!line) return 0;
   // A MAX line has no target (change max-lines).
   if (line.max) return 0;
-  if (shapeOf(config) !== 'perInterval' || !line.increment) return line.target;
+  if (!line.increment) return line.target;
+  const { window } = config;
   // Progressive EMOM (change emom-progressive-reps): + increment per repetition of the sequence.
-  return line.target + line.increment * Math.floor(pos.minuteIdx / sequenceOf(config.window).length);
+  // AMRAP and For Time ladders (change round-ladders): + increment per round of the line's part.
+  const k = isIntervalWindow(window)
+    ? Math.floor(pos.minuteIdx / sequenceOf(window).length)
+    : partAtRound(window, pos.roundIdx).round;
+  const target = line.target + line.increment * k;
+  // A descending ladder never asks for less than 1 rep.
+  return line.increment < 0 ? Math.max(1, target) : target;
 }
 
 export function exerciseNameAt(config: WodConfig, pos: WodSession): string {

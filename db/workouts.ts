@@ -217,6 +217,10 @@ function parseLine(id: string, line: StoredLine, exerciseNames: Map<string, stri
     return { exerciseId: line.exerciseId, exercise, target: 0, repDescription: line.repDescription, load: line.load, max: true };
   }
   if (typeof line.target !== 'number') throw new Error(`Workout ${id}: a line without reps`);
+  // A stored increment is a non-zero whole number, up or down (change round-ladders).
+  if (line.increment != null && (!Number.isInteger(line.increment) || line.increment === 0)) {
+    throw new Error(`Workout ${id}: bad increment ${line.increment}`);
+  }
   return {
     exerciseId: line.exerciseId,
     exercise,

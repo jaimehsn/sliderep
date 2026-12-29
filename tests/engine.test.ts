@@ -3,7 +3,7 @@
 // state the result fold derives from the same events.
 import { describe, expect, it } from 'vitest';
 import { EngineEvent, EngineState, START_POSITION, Structure, WodConfig, WodLine, advanceTo, apply, blockIndexOf, capSeconds, durationLine, fold, initial, intervalLineAt, intervalLines, intervalSeconds, isComplete, isResting, isSequence, restLeftSeconds, shapeOf, buildWodConfig, isIntervalWindow, maxSegment, targetAt, view } from '@/constants/wod-engine';
-import { AMRAP_REST_CASES, CASES, REST_WINDOW_CASES, SUMMED_CASES, MAX_DISTANCE_WORKOUTS, MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout } from './fixtures';
+import { AMRAP_REST_CASES, CASES, REST_WINDOW_CASES, SUMMED_CASES, LADDER_CASES, MAX_DISTANCE_WORKOUTS, MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout } from './fixtures';
 import { V2_EXERCISES, V2_WORKOUTS } from '@/db/seeds/v2-builtins';
 import { LegacyStoredBlock, parseWorkoutRow } from '@/db/workouts';
 import { V5_NEW_EXERCISES } from '@/db/seeds/v5-exercises';
@@ -41,7 +41,7 @@ function endOf(config: WodConfig, events: EngineEvent[]): number {
 }
 
 describe('live = result', () => {
-  for (const c of [...CASES, ...AMRAP_REST_CASES, ...REST_WINDOW_CASES, ...SUMMED_CASES]) {
+  for (const c of [...CASES, ...AMRAP_REST_CASES, ...REST_WINDOW_CASES, ...SUMMED_CASES, ...LADDER_CASES]) {
     it(c.name, () => {
       const config = workout(c.wodId);
       const endT = endOf(config, c.log);
@@ -840,5 +840,27 @@ describe('rest window (change rest-window)', () => {
     const done = fold(forTime, reps(2000, 125, 2000), 330000);
     expect(done.finished).toBe(true);
     expect(isResting(forTime, done)).toBe(false);
+  });
+});
+
+describe('round ladders (change round-ladders)', () => {
+  const pos = (roundIdx: number, exIdx = 0) => ({ ...START_POSITION, roundIdx, exIdx });
+
+  it('a descending AMRAP line never asks for less than 1', () => {
+    const config = workout('amrapDown');
+    expect([0, 1, 2, 3, 7].map((r) => targetAt(config, pos(r)))).toEqual([5, 3, 1, 1, 1]);
+    expect(targetAt(config, pos(4, 1))).toBe(10); // the line without a step
+  });
+
+  it('counts the round within its part', () => {
+    const config = workout('buyInLadder');
+    // Round 0 is the buy-in; the AMRAP's rounds start at 1 on the path, and its ladder at 1 BURPEE.
+    expect([1, 2, 3].map((r) => targetAt(config, pos(r)))).toEqual([1, 2, 3]);
+  });
+
+  it('a For Time ladder and a descending EMOM step every round', () => {
+    expect([0, 4, 9].map((r) => targetAt(workout('tenToOne'), pos(r)))).toEqual([10, 6, 1]);
+    const emom = workout('emomDown');
+    expect([0, 9].map((m) => targetAt(emom, { ...START_POSITION, minuteIdx: m }))).toEqual([10, 1]);
   });
 });

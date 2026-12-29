@@ -39,7 +39,7 @@ export type ModifierId =
  * while shown, `repDescription` is EACH REP's amount and unit, `restWindow` is REST
  * AT's two fields, AT (MIN) and REST (SEC) (change rest-window).
  */
-export type ModifierKind = 'number' | 'text' | 'option' | 'repDescription' | 'restWindow';
+export type ModifierKind = 'number' | 'text' | 'option' | 'repDescription' | 'restWindow' | 'increment';
 
 export const MODIFIERS: Record<ModifierId, { menuLabel: string; rowLabel: string; kind: ModifierKind }> = {
   timeCap: { menuLabel: 'TIME CAP', rowLabel: 'TIME CAP (MIN)', kind: 'number' },
@@ -50,7 +50,7 @@ export const MODIFIERS: Record<ModifierId, { menuLabel: string; rowLabel: string
   restBetweenRounds: { menuLabel: 'REST BETWEEN ROUNDS', rowLabel: 'REST BETWEEN ROUNDS (SEC)', kind: 'number' },
   eachRep: { menuLabel: 'EACH REP', rowLabel: 'EACH REP', kind: 'repDescription' },
   load: { menuLabel: 'LOAD', rowLabel: 'LOAD', kind: 'text' },
-  increment: { menuLabel: '+/ROUND', rowLabel: '+/ROUND', kind: 'number' },
+  increment: { menuLabel: '+/ROUND', rowLabel: '+/ROUND', kind: 'increment' },
   max: { menuLabel: 'MAX', rowLabel: 'MAX', kind: 'option' },
 };
 
@@ -171,11 +171,23 @@ function emomOf(set: LineSet): EmomDraft | null {
   return 'slots' in set ? set : null;
 }
 
-/** The line modifiers that apply: EACH REP and LOAD everywhere, `+/ROUND` on a non-MAX EMOM line, MAX on an interval's last line. */
+/**
+ * The line modifiers that apply: EACH REP and LOAD everywhere; `+/ROUND` on a non-MAX EMOM line,
+ * an AMRAP line, and a ROUNDS line with "same reps" on and 2 rounds or more, or while one is set
+ * (change round-ladders); MAX on an interval's last line.
+ */
 export function lineModifiers(set: LineSet, index: number): ModifierId[] {
   const ids: ModifierId[] = ['eachRep', 'load'];
   const emom = emomOf(set);
-  if (!emom) return ids;
+  if (!emom) {
+    const part = set as PartDraft;
+    const ladder =
+      part.kind === 'amrap' ||
+      (part.sameReps && (parseCount(part.rounds) ?? 1) >= 2) ||
+      part.rows[index]?.increment !== undefined;
+    if (ladder) ids.push('increment');
+    return ids;
+  }
   if (!emom.slots.flat()[index]?.max) ids.push('increment');
   if (isLastInSlot(emom, index)) ids.push('max');
   return ids;
@@ -191,7 +203,7 @@ export function lineModifierOn(set: LineSet, index: number, id: ModifierId): boo
     case 'load':
       return line.load !== undefined;
     case 'increment':
-      return row?.increment !== undefined && !row.max;
+      return line.increment !== undefined && !row?.max;
     case 'max':
       return row?.max === true;
     default:
@@ -202,14 +214,13 @@ export function lineModifierOn(set: LineSet, index: number, id: ModifierId): boo
 /** LOAD's or `+/ROUND`'s value; EACH REP and MAX are read from the line itself. */
 export function lineModifierValue(set: LineSet, index: number, id: ModifierId): string | undefined {
   if (id === 'load') return setLines(set)[index]?.load;
-  if (id === 'increment') return emomOf(set)?.slots.flat()[index]?.increment;
+  if (id === 'increment') return setLines(set)[index]?.increment;
   return undefined;
 }
 
 export function setLineModifierValue<T extends LineSet>(set: T, index: number, id: ModifierId, value: string | undefined): T {
   if (id === 'load') return updateLineFields(set, index, { load: value });
-  const emom = emomOf(set);
-  if (id === 'increment' && emom) return setLineIncrement(emom, index, value) as unknown as T;
+  if (id === 'increment') return setLineIncrement(set, index, value);
   return set;
 }
 

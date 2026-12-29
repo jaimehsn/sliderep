@@ -1,0 +1,214 @@
+{
+  "result": {
+    "scoreLabel": "TIME",
+    "scoreValue": "01:50",
+    "splits": [
+      {
+        "label": "Round 1 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 20000,
+        "lapMs": 20000,
+        "roundIdx": 0,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 2 — BURPEES",
+        "reps": 9,
+        "target": 9,
+        "completed": true,
+        "cumulativeMs": 38000,
+        "lapMs": 18000,
+        "roundIdx": 1,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 3 — BURPEES",
+        "reps": 8,
+        "target": 8,
+        "completed": true,
+        "cumulativeMs": 54000,
+        "lapMs": 16000,
+        "roundIdx": 2,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 4 — BURPEES",
+        "reps": 7,
+        "target": 7,
+        "completed": true,
+        "cumulativeMs": 68000,
+        "lapMs": 14000,
+        "roundIdx": 3,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 5 — BURPEES",
+        "reps": 6,
+        "target": 6,
+        "completed": true,
+        "cumulativeMs": 80000,
+        "lapMs": 12000,
+        "roundIdx": 4,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 6 — BURPEES",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": 90000,
+        "lapMs": 10000,
+        "roundIdx": 5,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 7 — BURPEES",
+        "reps": 4,
+        "target": 4,
+        "completed": true,
+        "cumulativeMs": 98000,
+        "lapMs": 8000,
+        "roundIdx": 6,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 8 — BURPEES",
+        "reps": 3,
+        "target": 3,
+        "completed": true,
+        "cumulativeMs": 104000,
+        "lapMs": 6000,
+        "roundIdx": 7,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 9 — BURPEES",
+        "reps": 2,
+        "target": 2,
+        "completed": true,
+        "cumulativeMs": 108000,
+        "lapMs": 4000,
+        "roundIdx": 8,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 10 — BURPEES",
+        "reps": 1,
+        "target": 1,
+        "completed": true,
+        "cumulativeMs": 110000,
+        "lapMs": 2000,
+        "roundIdx": 9,
+        "exIdx": 0
+      }
+    ]
+  },
+  "adjusted": {
+    "scoreLabel": "TIME",
+    "scoreValue": "01:48",
+    "splits": [
+      {
+        "label": "Round 1 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 18000,
+        "lapMs": 18000,
+        "roundIdx": 0,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 2 — BURPEES",
+        "reps": 9,
+        "target": 9,
+        "completed": true,
+        "cumulativeMs": 36000,
+        "lapMs": 18000,
+        "roundIdx": 1,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 3 — BURPEES",
+        "reps": 8,
+        "target": 8,
+        "completed": true,
+        "cumulativeMs": 52000,
+        "lapMs": 16000,
+        "roundIdx": 2,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 4 — BURPEES",
+        "reps": 7,
+        "target": 7,
+        "completed": true,
+        "cumulativeMs": 66000,
+        "lapMs": 14000,
+        "roundIdx": 3,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 5 — BURPEES",
+        "reps": 6,
+        "target": 6,
+        "completed": true,
+        "cumulativeMs": 78000,
+        "lapMs": 12000,
+        "roundIdx": 4,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 6 — BURPEES",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": 88000,
+        "lapMs": 10000,
+        "roundIdx": 5,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 7 — BURPEES",
+        "reps": 4,
+        "target": 4,
+        "completed": true,
+        "cumulativeMs": 96000,
+        "lapMs": 8000,
+        "roundIdx": 6,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 8 — BURPEES",
+        "reps": 3,
+        "target": 3,
+        "completed": true,
+        "cumulativeMs": 102000,
+        "lapMs": 6000,
+        "roundIdx": 7,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 9 — BURPEES",
+        "reps": 2,
+        "target": 2,
+        "completed": true,
+        "cumulativeMs": 106000,
+        "lapMs": 4000,
+        "roundIdx": 8,
+        "exIdx": 0
+      },
+      {
+        "label": "Round 10 — BURPEES",
+        "reps": 1,
+        "target": 1,
+        "completed": true,
+        "cumulativeMs": 108000,
+        "lapMs": 2000,
+        "roundIdx": 9,
+        "exIdx": 0
+      }
+    ]
+  }
+}

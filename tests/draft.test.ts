@@ -22,6 +22,7 @@ import {
   emptyDraft,
   emptyLine,
   emptyWorkoutDraft,
+  parseIncrement,
   partProblems,
   removeBlock,
   toggleScoring,
@@ -447,7 +448,7 @@ describe('EMOM progression and stop (change emom-progressive-reps)', () => {
 
   it('flags an invalid increment on its line', () => {
     const bad: EmomDraft = { ...deathBy, slots: [[{ ...deathBy.slots[0][0], increment: 'x' }]] };
-    expect(validateDraft(bad)).toEqual({ 'line:0': 'Increment must be 0 or more' });
+    expect(validateDraft(bad)).toEqual({ 'line:0': 'Increment must be a whole number' });
     expect(validateDraft(deathBy)).toEqual({});
   });
 
@@ -944,5 +945,78 @@ describe('scoring blocks (change summed-score)', () => {
     for (const bad of ['[0,2]', '[1,0]', '[0,0]', '[0]', '[]', '[0.5,1]']) {
       expect(() => parseWorkoutRow({ ...row, scoringBlocks: bad }, names)).toThrow();
     }
+  });
+});
+
+describe('round ladders (change round-ladders)', () => {
+  const burpees = (reps: string[], increment?: string) => ({
+    ...emptyLine(),
+    exercise: ex('burpees'),
+    reps,
+    ...(increment !== undefined ? { increment } : {}),
+  });
+  const forTimeOf = (rounds: string, row: ReturnType<typeof burpees>, sameReps = true): ContinuousDraft => ({
+    format: 'continuous',
+    name: 'LADDER',
+    parts: [{ kind: 'rounds', rounds, sameReps, rows: [row] }],
+  });
+  const amrapOf = (reps: string, increment: string): ContinuousDraft => ({
+    format: 'continuous',
+    name: 'LADDER',
+    minutes: '10',
+    parts: [{ kind: 'amrap', rows: [{ ...emptyLine(), exercise: ex('pull-ups'), reps, increment }] }],
+  });
+
+  it('reads a signed increment', () => {
+    expect(parseIncrement('-3')).toBe(-3);
+    expect(parseIncrement('2')).toBe(2);
+    expect(parseIncrement('')).toBe(0);
+    expect(parseIncrement('-')).toBe(0);
+    expect(parseIncrement('x')).toBeNull();
+    expect(parseIncrement('--1')).toBeNull();
+  });
+
+  it('refuses a For Time or EMOM ladder that falls below 1, never an AMRAP one', () => {
+    expect(validateDraft(forTimeOf('10', burpees(['10'], '-1')))).toEqual({});
+    expect(validateDraft(forTimeOf('10', burpees(['5'], '-1')))).toEqual({ 'part:0:line:0': 'Reps must stay at 1 or more' });
+    expect(validateDraft(amrapOf('5', '-2'))).toEqual({});
+    const emom: EmomDraft = { ...(emptyDraft('emom', 'DOWN') as EmomDraft), intervals: '10', slots: [[{ ...emptyLine(), exercise: ex('burpees'), reps: '10', increment: '-1' }]] };
+    expect(validateDraft(emom)).toEqual({});
+    expect(validateDraft({ ...emom, intervals: '11' })).toEqual({ 'line:0': 'Reps must stay at 1 or more' });
+    // Alternating: each interval comes round 5 times in 10, so 5 (-1) reaches 1 and 4 (-1) would reach 0.
+    const second = (reps: string) => [{ ...emptyLine(), exercise: ex('air-squats'), reps, increment: '-1' }];
+    expect(validateDraft({ ...emom, slots: [[...emom.slots[0]], second('5')] })).toEqual({});
+    expect(validateDraft({ ...emom, slots: [[...emom.slots[0]], second('4')] })).toEqual({ 'line:1': 'Reps must stay at 1 or more' });
+  });
+
+  it('flags a step kept on a 1-round part', () => {
+    expect(validateDraft(forTimeOf('1', burpees(['10'], '-1')))).toEqual({ 'part:0:line:0': '+/ROUND needs 2 rounds or more' });
+  });
+
+  it('writes the ladder out when "same reps" is turned off', () => {
+    const part = forTimeOf('3', burpees(['10'], '-2')).parts[0] as RoundsPart;
+    const off = setSameReps(part, false);
+    expect(off.rows[0].reps).toEqual(['10', '8', '6']);
+    expect(off.rows[0].increment).toBeUndefined();
+  });
+
+  it('stores the step on every round and on AMRAP lines, and opens it back with its sign', () => {
+    const stored = draftToStoredBlock(forTimeOf('10', burpees(['10'], '-1')));
+    const rounds = ((stored as { structures: unknown[] }).structures[0] as { rounds: { target?: number; increment?: number }[][] }).rounds;
+    expect(rounds).toHaveLength(10);
+    expect(rounds.every((round) => round[0].target === 10 && round[0].increment === -1)).toBe(true);
+    const back = draftFromWindow(configOf(forTimeOf('10', burpees(['10'], '-1'))).window, 'COPY') as ContinuousDraft;
+    expect(back.parts[0]).toMatchObject({ kind: 'rounds', sameReps: true, rows: [{ reps: ['10'], increment: '-1' }] });
+    const amrap = draftFromWindow(configOf(amrapOf('5', '-2')).window, 'COPY') as ContinuousDraft;
+    expect(amrap.parts[0].rows[0].increment).toBe('-2');
+    // A zero step is not stored.
+    const flat = draftToStoredBlock(forTimeOf('3', burpees(['10'], '0')));
+    expect(((flat as { structures: unknown[] }).structures[0] as { rounds: { increment?: number }[][] }).rounds[0][0].increment).toBeUndefined();
+  });
+
+  it('sets the increment on any line set', () => {
+    const part = forTimeOf('3', burpees(['10'])).parts[0];
+    expect(setLineIncrement(part, 0, '-1').rows[0].increment).toBe('-1');
+    expect(setLineIncrement(setLineIncrement(part, 0, '-1'), 0, undefined).rows[0].increment).toBeUndefined();
   });
 });

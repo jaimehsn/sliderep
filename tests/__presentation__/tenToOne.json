@@ -1,0 +1,28 @@
+{
+  "mode": "10 ROUNDS FOR TIME",
+  "description": "10 rounds · burpees",
+  "exercises": [
+    {
+      "name": "BURPEES",
+      "detail": "10 (-1)"
+    }
+  ],
+  "durationLine": null,
+  "timerMode": "elapsed",
+  "totalSeconds": 0,
+  "advanceMode": "onTarget",
+  "engineVersion": 1,
+  "view": {
+    "exerciseName": "BURPEES",
+    "target": 10,
+    "done": 0,
+    "kpi": {
+      "label": "round",
+      "current": 1,
+      "total": 10
+    },
+    "timerStr": "00:00",
+    "timerLabel": "elapsed",
+    "blockLabel": null
+  }
+}

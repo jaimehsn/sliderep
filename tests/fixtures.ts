@@ -248,9 +248,9 @@ export function asWindowBlock(b: LegacyStoredBlock): StoredWindowBlock {
   return { clock, structures: [{ kind: 'rounds', rounds: b.lines, ...(b.restSeconds != null ? { restSeconds: b.restSeconds } : {}) }], ...after };
 }
 
-/** A golden case's workout: a built-in by id, or one of `SYNTHETIC_WORKOUTS` / `SHARED_CLOCK_WORKOUTS` / `MAX_LINE_WORKOUTS` / `MAX_DISTANCE_WORKOUTS` / `AMRAP_REST_WORKOUTS` / `REST_WINDOW_WORKOUTS` / `SUMMED_WORKOUTS`. */
+/** A golden case's workout: a built-in by id, or one of `SYNTHETIC_WORKOUTS` / `SHARED_CLOCK_WORKOUTS` / `MAX_LINE_WORKOUTS` / `MAX_DISTANCE_WORKOUTS` / `AMRAP_REST_WORKOUTS` / `REST_WINDOW_WORKOUTS` / `SUMMED_WORKOUTS` / `LADDER_WORKOUTS`. */
 export function workout(id: string): WodConfig {
-  const row = [...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS, ...MAX_DISTANCE_WORKOUTS, ...AMRAP_REST_WORKOUTS, ...REST_WINDOW_WORKOUTS, ...SUMMED_WORKOUTS].find((w) => w.id === id);
+  const row = [...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS, ...MAX_DISTANCE_WORKOUTS, ...AMRAP_REST_WORKOUTS, ...REST_WINDOW_WORKOUTS, ...SUMMED_WORKOUTS, ...LADDER_WORKOUTS].find((w) => w.id === id);
   return row ? parseWorkoutRow(row, names).config : builtin(id);
 }
 
@@ -873,4 +873,72 @@ export const SUMMED_CASES: GoldenCase[] = [
   // Block 1: 7 and 5 HANDSTAND WALK segments (60 m); block 2 from 2:00: 5 BURPEES and 14 POWER SNATCHES
   // a minute (38 reps): TOTAL 60 m · 38 reps.
   { name: 'summed-max', wodId: 'summedMax', log: toLog([...perInterval(60000, [7, 5]), ...run(121000, 19, 2000), ...run(181000, 19, 2000)]) },
+];
+
+// Change round-ladders: reps that change by a step every round, on AMRAP, For Time and
+// EMOM lines, in the window stored shape.
+const tenBurpeesDown = { exerciseId: 'burpees', target: 10, increment: -1 };
+export const LADDER_WORKOUTS: WorkoutRow[] = [
+  {
+    // A 10-min AMRAP of BURPEES 1 (+1): 1, 2, 3, … a round.
+    id: 'amrapLadder',
+    name: 'AMRAP LADDER',
+    blocks: JSON.stringify([{
+      clock: { kind: 'continuous', limitSeconds: 600 },
+      structures: [{ kind: 'cycle', lines: [{ exerciseId: 'burpees', target: 1, increment: 1 }] }],
+    }]),
+  },
+  {
+    // A 6-min AMRAP of PULL-UPS 5 (-2) and AIR SQUATS 10: 5, 3, then 1 PULL-UPS every round.
+    id: 'amrapDown',
+    name: 'AMRAP DOWN',
+    blocks: JSON.stringify([{
+      clock: { kind: 'continuous', limitSeconds: 360 },
+      structures: [{ kind: 'cycle', lines: [{ exerciseId: 'pull-ups', target: 5, increment: -2 }, { exerciseId: 'air-squats', target: 10 }] }],
+    }]),
+  },
+  {
+    // 10 rounds For Time of BURPEES 10 (-1): 10, 9, … 1, 55 reps.
+    id: 'tenToOne',
+    name: 'TEN TO ONE',
+    blocks: JSON.stringify([{
+      clock: { kind: 'continuous' },
+      structures: [{ kind: 'rounds', rounds: Array.from({ length: 10 }, () => [tenBurpeesDown]) }],
+    }]),
+  },
+  {
+    // A 10-minute EMOM of BURPEES 10 (-1): minute 10 asks for 1.
+    id: 'emomDown',
+    name: 'EMOM DOWN',
+    blocks: JSON.stringify([{ clock: { kind: 'intervals', everySeconds: 60, count: 10 }, intervals: [[tenBurpeesDown]] }]),
+  },
+  {
+    // A 5-min block: ROW 500 m once, then an AMRAP of BURPEES 1 (+1) whose ladder starts at its own first round.
+    id: 'buyInLadder',
+    name: 'BUY-IN LADDER',
+    blocks: JSON.stringify([{
+      clock: { kind: 'continuous', limitSeconds: 300 },
+      structures: [
+        { kind: 'rounds', rounds: [[{ exerciseId: 'row', target: 1, repDescription: { amount: 500, unit: 'm' } }]] },
+        { kind: 'cycle', lines: [{ exerciseId: 'burpees', target: 1, increment: 1 }] },
+      ],
+    }]),
+  },
+];
+
+const TEN_TO_ONE_RUN = run(2000, 55, 2000);
+
+export const LADDER_CASES: GoldenCase[] = [
+  // 15 reps every 3 s: rounds of 1, 2, 3, 4 and 5: 5 + 0.
+  { name: 'amrap-ladder', wodId: 'amrapLadder', log: toLog(run(2000, 15, 3000)) },
+  // 53 reps every 3 s: rounds of 5+10, 3+10, 1+10, 1+10 (50 reps), then 3: 4 + 3.
+  { name: 'amrap-down', wodId: 'amrapDown', log: toLog(run(2000, 53, 3000)) },
+  // 55 reps every 2 s: finished on the 55th, at 1:50.
+  { name: 'ten-to-one', wodId: 'tenToOne', log: toLog(TEN_TO_ONE_RUN) },
+  // A no-rep at 0:01 accepted: round 1's 10 BURPEES complete one rep earlier, and every later rep 2 s earlier.
+  { name: 'review-ten-to-one-no-rep', wodId: 'tenToOne', ...reviewed([accept(1000), ...TEN_TO_ONE_RUN]) },
+  // 10, 9, … 1 BURPEES in minutes 1 to 10: every minute completed.
+  { name: 'emom-down', wodId: 'emomDown', log: toLog(perMinute([10, 9, 8, 7, 6, 5, 4, 3, 2, 1])) },
+  // The ROW at 0:10, then 6 BURPEES every 3 s from 0:20: AMRAP rounds of 1, 2, 3: 3 + 0.
+  { name: 'buyin-ladder', wodId: 'buyInLadder', log: toLog([{ t: 10000, kind: 'rep' }, ...run(20000, 6, 3000)]) },
 ];

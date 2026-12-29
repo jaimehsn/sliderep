@@ -5,6 +5,7 @@ import {
   BlockDraft,
   ContinuousDraft,
   EmomDraft,
+  PartDraft,
   RoundsPart,
   draftToStoredBlock,
   emptyDraft,
@@ -157,9 +158,23 @@ describe('line modifiers', () => {
     slots: [[emomRow('burpees', '8'), emomRow('power-snatches', '5')], [emomRow('air-squats', '10')]],
   };
 
-  it('a part\'s line offers EACH REP and LOAD', () => {
-    const part = { ...roundsPart('3'), rows: [{ ...emptyLine(), exercise: ex('thrusters'), reps: ['21'] }] };
-    expect(lineModifiers(part, 0)).toEqual(['eachRep', 'load']);
+  it('a ROUNDS line with "same reps" off, or of 1 round, offers EACH REP and LOAD only', () => {
+    const row = { ...emptyLine(), exercise: ex('thrusters'), reps: ['21', '15', '9'] };
+    expect(lineModifiers({ ...roundsPart('3'), sameReps: false, rows: [row] }, 0)).toEqual(['eachRep', 'load']);
+    expect(lineModifiers({ ...roundsPart('1'), sameReps: true, rows: [row] }, 0)).toEqual(['eachRep', 'load']);
+  });
+
+  it('+/ROUND on AMRAP lines and ROUNDS lines with "same reps" (change round-ladders)', () => {
+    const rounds: RoundsPart = { ...roundsPart('10'), sameReps: true, rows: [{ ...emptyLine(), exercise: ex('burpees'), reps: ['10'] }] };
+    expect(lineModifiers(rounds, 0)).toEqual(['eachRep', 'load', 'increment']);
+    const amrap: PartDraft = { kind: 'amrap', rows: [{ ...emptyLine(), exercise: ex('burpees'), reps: '1' }] };
+    expect(lineModifiers(amrap, 0)).toEqual(['eachRep', 'load', 'increment']);
+    // A step kept on a part brought down to 1 round stays offered, so it can be removed (and is flagged).
+    const kept = setLineModifierValue({ ...rounds, rounds: '1' }, 0, 'increment', '-1');
+    expect(lineModifiers(kept, 0)).toEqual(['eachRep', 'load', 'increment']);
+    expect(lineModifierOn(kept, 0, 'increment')).toBe(true);
+    expect(lineModifierValue(kept, 0, 'increment')).toBe('-1');
+    expect(lineModifierOn(removeLineModifier(kept, 0, 'increment'), 0, 'increment')).toBe(false);
   });
 
   it('+/ROUND only on non-MAX EMOM lines, MAX only on an interval\'s last line', () => {

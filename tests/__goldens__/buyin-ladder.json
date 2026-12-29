@@ -1,0 +1,52 @@
+{
+  "result": {
+    "scoreLabel": "SCORE",
+    "scoreValue": "3 + 0",
+    "splits": [
+      {
+        "label": "Station 1 — ROW",
+        "reps": 1,
+        "target": 1,
+        "completed": true,
+        "cumulativeMs": 10000,
+        "lapMs": 10000,
+        "roundIdx": 0,
+        "exIdx": 0,
+        "partIdx": 0
+      },
+      {
+        "label": "Round 1 — BURPEES",
+        "reps": 1,
+        "target": 1,
+        "completed": true,
+        "cumulativeMs": 20000,
+        "lapMs": 10000,
+        "roundIdx": 1,
+        "exIdx": 0,
+        "partIdx": 1
+      },
+      {
+        "label": "Round 2 — BURPEES",
+        "reps": 2,
+        "target": 2,
+        "completed": true,
+        "cumulativeMs": 26000,
+        "lapMs": 6000,
+        "roundIdx": 2,
+        "exIdx": 0,
+        "partIdx": 1
+      },
+      {
+        "label": "Round 3 — BURPEES",
+        "reps": 3,
+        "target": 3,
+        "completed": true,
+        "cumulativeMs": 35000,
+        "lapMs": 9000,
+        "roundIdx": 3,
+        "exIdx": 0,
+        "partIdx": 1
+      }
+    ]
+  }
+}

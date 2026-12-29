@@ -194,6 +194,7 @@ function ModifierList({ entries, small = false }: { entries: ModifierEntry[]; sm
                   style={styles.numberInput}
                 />
               )}
+              {kind === 'increment' && <IncrementField value={entry.value ?? ''} onChange={entry.setValue} />}
               {kind === 'text' && (
                 <TextInput
                   value={entry.value ?? ''}
@@ -236,6 +237,38 @@ function ModifierList({ entries, small = false }: { entries: ModifierEntry[]; sm
           )}
         </>
       )}
+    </>
+  );
+}
+
+/**
+ * `+/ROUND` (change round-ladders): a + / - selector, then the step's digits on a number pad,
+ * which has no minus sign on Android. The value keeps the sign as a leading "-".
+ */
+function IncrementField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const down = value.trim().startsWith('-');
+  const digits = value.trim().replace(/^-/, '');
+  return (
+    <>
+      {(['+', '-'] as const).map((sign) => {
+        const on = (sign === '-') === down;
+        return (
+          <Pressable
+            key={sign}
+            onPress={() => onChange(sign === '-' ? `-${digits}` : digits)}
+            style={[styles.unit, on && styles.segmentOn]}
+            hitSlop={4}
+          >
+            <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{sign}</Text>
+          </Pressable>
+        );
+      })}
+      <TextInput
+        value={digits}
+        onChangeText={(next) => onChange(`${down ? '-' : ''}${next}`)}
+        keyboardType="number-pad"
+        style={styles.numberInput}
+      />
     </>
   );
 }

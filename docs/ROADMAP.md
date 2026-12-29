@@ -385,7 +385,7 @@ Modifiers stay the optional stored fields they already were; there is no generic
 3. `rest-window` (done 2026-12-17): a rest at a fixed clock time on a continuous block. It is a phase of the clock, and the position is kept. The block's duration is wall-clock time, and the editor shows the TOTAL.
 4. `summed-score` (done 2026-12-29): SCORES becomes a checkbox per block. With two or more marked, the score is the total valid reps of those blocks. This brings back, as an option, the sum E3 dropped.
 
-Noted for later: a per-part time cap, and an AMRAP ladder (an increment per round).
+Noted for later: a per-part time cap. The AMRAP ladder is done (change `round-ladders`, 2026-12-29): `+/ROUND`, up or down, on EMOM, AMRAP and For Time lines.
 
 ### Out of scope for now
 

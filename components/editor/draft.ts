@@ -19,17 +19,20 @@ export type LineFields = {
   repDescription: { amount: string; unit: RepUnit } | null;
   /** LOAD modifier (change editor-modifiers): free text; absent when not added, '' when added but empty. */
   load?: string;
+  /**
+   * The `+/ROUND` modifier: reps added each round, a whole number with an optional leading
+   * "-" (change round-ladders; EMOM lines since emom-progressive-reps), absent or '' meaning 0.
+   * On an EMOM line, each time its interval comes round; on an AMRAP line, each round; on a
+   * ROUNDS line, each round of its part while "same reps" is on.
+   */
+  increment?: string;
 };
 
 /** Rounds row: reps per round, or `reps[0]` for every round while `sameReps` is on. */
 export type ForTimeRow = LineFields & { reps: string[] };
 export type RepsRow = LineFields & { reps: string };
-/**
- * EMOM row: `increment` (the `+/ROUND` modifier) is the reps added each time its interval
- * comes round, absent or '' meaning 0 (change emom-progressive-reps). `max`: a MAX line
- * (change max-lines), only an interval's last line; it has no reps or increment.
- */
-export type EmomRow = RepsRow & { increment?: string; max?: boolean };
+/** EMOM row. `max`: a MAX line (change max-lines), only an interval's last line; it has no reps or increment. */
+export type EmomRow = RepsRow & { max?: boolean };
 
 /**
  * A part of a FOR TIME or AMRAP block (change shared-clock). ROUNDS: a For Time's
@@ -336,9 +339,12 @@ export function setLineReps<T extends LineSet>(set: T, index: number, value: str
   };
 }
 
-/** EMOM: sets the increment of the line at flat index `index` (change emom-progressive-reps); undefined removes the `+/ROUND` modifier. */
-export function setLineIncrement(draft: EmomDraft, index: number, value: string | undefined): EmomDraft {
-  return { ...draft, slots: mapEmomLine(draft.slots, index, (row) => ({ ...row, increment: value })) };
+/** Sets a line's increment (the `+/ROUND` modifier; any line set since change round-ladders); undefined removes it. */
+export function setLineIncrement<T extends LineSet>(set: T, index: number, value: string | undefined): T {
+  return mapLine(set, index, (row) => {
+    const { increment: _increment, ...rest } = row;
+    return (value === undefined ? rest : { ...rest, increment: value }) as typeof row;
+  });
 }
 
 /** A whole number of 1 or more, or null. */
@@ -349,11 +355,11 @@ export function parseCount(value: string): number | null {
   return n >= 1 ? n : null;
 }
 
-/** An EMOM line's increment: '' is 0, otherwise a whole number of 0 or more; null when invalid. */
+/** A line's increment: '' is 0, otherwise a whole number, "-" for a descending ladder (change round-ladders); null when invalid. */
 export function parseIncrement(value: string): number | null {
   const trimmed = value.trim();
-  if (trimmed === '') return 0;
-  return /^\d+$/.test(trimmed) ? Number(trimmed) : null;
+  if (trimmed === '' || trimmed === '-') return 0;
+  return /^-?\d+$/.test(trimmed) ? Number(trimmed) : null;
 }
 
 /** An EMOM interval length: whole seconds from 10 to 600, or null. */
@@ -369,7 +375,8 @@ export function forTimeReps(part: RoundsPart, row: ForTimeRow, roundIdx: number)
 
 /**
  * Turning "same reps" off splits each row into one value per round, prefilled
- * with the shared one; turning it on keeps the first round's value for all.
+ * with the shared one — or, on a ladder line, with each round's value of the ladder,
+ * its `+/ROUND` removed (change round-ladders); turning it on keeps the first round's value for all.
  */
 export function setSameReps(part: RoundsPart, on: boolean): RoundsPart {
   if (on === part.sameReps) return part;
@@ -377,10 +384,16 @@ export function setSameReps(part: RoundsPart, on: boolean): RoundsPart {
   return {
     ...part,
     sameReps: on,
-    rows: part.rows.map((row) => ({
-      ...row,
-      reps: on ? [row.reps[0] ?? ''] : Array.from({ length: rounds }, () => row.reps[0] ?? ''),
-    })),
+    rows: part.rows.map((row) => {
+      if (on) return { ...row, reps: [row.reps[0] ?? ''] };
+      const { increment, ...rest } = row;
+      const step = parseIncrement(increment ?? '');
+      const base = parseCount(row.reps[0] ?? '');
+      const reps = Array.from({ length: rounds }, (_, r) =>
+        step && base != null ? String(Math.max(1, base + step * r)) : (row.reps[0] ?? ''),
+      );
+      return { ...rest, reps };
+    }),
   };
 }
 
@@ -412,6 +425,18 @@ export function savedName(draft: Draft): string {
  */
 export type DraftProblems = Record<string, string>;
 
+/**
+ * The `+/ROUND` checks (change round-ladders): a whole number, and — over `times` repetitions,
+ * when known — reps that never fall below 1. `times` null: an AMRAP, floored at 1 by the engine.
+ */
+function incrementProblem(line: LineFields, reps: string, times: number | null): string | null {
+  const step = parseIncrement(line.increment ?? '');
+  if (step == null) return 'Increment must be a whole number';
+  const base = parseCount(reps);
+  if (step < 0 && times != null && base != null && base + step * (times - 1) < 1) return 'Reps must stay at 1 or more';
+  return null;
+}
+
 function lineProblem(line: LineFields, reps: string[]): string | null {
   if (!line.exercise) return 'Pick an exercise';
   if (reps.some((r) => parseCount(r) == null)) return 'Reps must be 1 or more';
@@ -431,7 +456,7 @@ function validatePart(part: PartDraft, last: boolean): DraftProblems {
       if (rest == null || rest > 600) problems.rest = 'Rest must be 1 to 600 seconds';
     }
     part.rows.forEach((row, i) => {
-      const problem = lineProblem(row, [row.reps]);
+      const problem = lineProblem(row, [row.reps]) ?? incrementProblem(row, row.reps, null);
       if (problem) problems[`line:${i}`] = problem;
     });
     return problems;
@@ -445,7 +470,12 @@ function validatePart(part: PartDraft, last: boolean): DraftProblems {
   }
   part.rows.forEach((row, i) => {
     const reps = part.sameReps ? [row.reps[0] ?? ''] : Array.from({ length: rounds ?? 1 }, (_, r) => row.reps[r] ?? '');
-    const problem = lineProblem(row, reps);
+    // `+/ROUND` on a ROUNDS line (change round-ladders): 2 rounds or more, never below 1 rep.
+    const ladder = (row.increment ?? '').trim() !== '' && parseIncrement(row.increment ?? '') !== 0;
+    const problem =
+      lineProblem(row, reps) ??
+      (ladder && rounds != null && rounds < 2 ? '+/ROUND needs 2 rounds or more' : null) ??
+      (ladder ? incrementProblem(row, row.reps[0] ?? '', rounds) : null);
     if (problem) problems[`line:${i}`] = problem;
   });
   return problems;
@@ -509,11 +539,14 @@ export function validateDraft(draft: Draft): DraftProblems {
     const work = parseCount(draft.work ?? '');
     if (work == null || (every != null && work >= every)) problems.work = 'Work must be 1 or more and shorter than EVERY';
   }
-  draft.slots.flat().forEach((line, i) => {
+  // How many times each interval of the sequence comes round, when INTERVALS is valid (change round-ladders).
+  const intervals = parseCount(draft.intervals);
+  const timesOf = (slot: number) => (intervals == null ? null : Math.ceil((intervals - slot) / draft.slots.length));
+  draft.slots.flatMap((slot, s) => slot.map((line) => ({ line, s }))).forEach(({ line, s }, i) => {
     // A MAX line has no reps or increment to check (change max-lines).
     const problem = line.max
       ? lineProblem(line, [])
-      : lineProblem(line, [line.reps]) ?? (parseIncrement(line.increment ?? '') == null ? 'Increment must be 0 or more' : null);
+      : lineProblem(line, [line.reps]) ?? incrementProblem(line, line.reps, timesOf(s));
     if (problem) problems[`line:${i}`] = problem;
   });
   return problems;
@@ -529,9 +562,12 @@ export function partProblems(problems: DraftProblems, index: number): DraftProbl
 
 // ─── Draft → stored block ───────────────────────────────────────────────────
 
-function toStoredLine(line: LineFields, target: number): StoredLine {
+function toStoredLine(line: LineFields, target: number, withIncrement = false): StoredLine {
   if (!line.exercise) throw new Error('Line without an exercise: validate the draft first');
   const stored: StoredLine = { exerciseId: line.exercise.id, target };
+  // `+/ROUND`, stored only when non-zero (change round-ladders).
+  const increment = withIncrement ? parseIncrement(line.increment ?? '') : 0;
+  if (increment) stored.increment = increment;
   if (line.repDescription) {
     stored.repDescription = { amount: count(line.repDescription.amount), unit: line.repDescription.unit };
   }
@@ -550,14 +586,17 @@ function toStoredStructure(part: PartDraft): StoredStructure {
   if (part.kind === 'amrap') {
     return {
       kind: 'cycle',
-      lines: part.rows.map((row) => toStoredLine(row, count(row.reps))),
+      lines: part.rows.map((row) => toStoredLine(row, count(row.reps), true)),
       ...((part.rest ?? '').trim() !== '' ? { restSeconds: count(part.rest ?? '') } : {}),
     };
   }
   const rounds = count(part.rounds);
   return {
     kind: 'rounds',
-    rounds: Array.from({ length: rounds }, (_, r) => part.rows.map((row) => toStoredLine(row, count(forTimeReps(part, row, r))))),
+    // A ladder (change round-ladders): identical rounds, each line with its step, while "same reps" is on.
+    rounds: Array.from({ length: rounds }, (_, r) =>
+      part.rows.map((row) => toStoredLine(row, count(forTimeReps(part, row, r)), part.sameReps && rounds > 1)),
+    ),
     ...((part.rest ?? '').trim() !== '' ? { restSeconds: count(part.rest ?? '') } : {}),
   };
 }
@@ -593,10 +632,7 @@ export function draftToStoredBlock(draft: Draft): StoredWindowBlock {
         const { target: _target, ...line } = toStoredLine(row, 0);
         return { ...line, max: true as const };
       }
-      const stored = toStoredLine(row, count(row.reps));
-      const increment = parseIncrement(row.increment ?? '');
-      if (increment) stored.increment = increment;
-      return stored;
+      return toStoredLine(row, count(row.reps), true);
     })),
   };
 }
@@ -610,6 +646,7 @@ function toLineFields(line: WodLine): LineFields {
       ? { amount: String(line.repDescription.amount), unit: line.repDescription.unit }
       : null,
     ...(line.load ? { load: line.load } : {}),
+    ...(line.increment ? { increment: String(line.increment) } : {}),
   };
 }
 
@@ -632,7 +669,7 @@ export function draftFromWindow(window: Window, name: string): Draft {
         ...toLineFields(line),
         ...(line.max
           ? { reps: '', max: true }
-          : { reps: String(line.target), ...(line.increment ? { increment: String(line.increment) } : {}) }),
+          : { reps: String(line.target) }),
       }))),
     };
   }

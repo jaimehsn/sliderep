@@ -1,0 +1,32 @@
+{
+  "mode": "6-MIN AMRAP",
+  "description": "6 min · pull-ups + air squats",
+  "exercises": [
+    {
+      "name": "PULL-UPS",
+      "detail": "5 (-2)"
+    },
+    {
+      "name": "AIR SQUATS",
+      "detail": "10 reps"
+    }
+  ],
+  "durationLine": "6 min",
+  "timerMode": "remaining",
+  "totalSeconds": 360,
+  "advanceMode": "onTarget",
+  "engineVersion": 1,
+  "view": {
+    "exerciseName": "PULL-UPS",
+    "target": 5,
+    "done": 0,
+    "kpi": {
+      "label": "rounds",
+      "current": 0,
+      "total": null
+    },
+    "timerStr": "06:00",
+    "timerLabel": "remaining",
+    "blockLabel": null
+  }
+}

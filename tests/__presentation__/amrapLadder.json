@@ -1,0 +1,28 @@
+{
+  "mode": "10-MIN AMRAP",
+  "description": "10 min · burpees",
+  "exercises": [
+    {
+      "name": "BURPEES",
+      "detail": "1 (+1)"
+    }
+  ],
+  "durationLine": "10 min",
+  "timerMode": "remaining",
+  "totalSeconds": 600,
+  "advanceMode": "onTarget",
+  "engineVersion": 1,
+  "view": {
+    "exerciseName": "BURPEES",
+    "target": 1,
+    "done": 0,
+    "kpi": {
+      "label": "rounds",
+      "current": 0,
+      "total": null
+    },
+    "timerStr": "10:00",
+    "timerLabel": "remaining",
+    "blockLabel": null
+  }
+}
