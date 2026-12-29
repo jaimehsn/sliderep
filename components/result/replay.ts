@@ -57,17 +57,22 @@ export function splitAmount(split: Split): string {
 }
 
 /**
- * The score of MAX splits (change max-distance): one total per unit, reps for lines
- * without a segment, in the order the units first appear, joined by " · ".
+ * Splits added up per unit (change max-distance, generalized by change summed-score):
+ * a split with a segment counts `reps × amount` in its unit, any other in reps, in the
+ * order the units first appear, joined by " · ". Empty for no splits.
  */
-function maxScore(splits: Split[]): string {
+function unitTotals(splits: Split[]): string {
   const totals = new Map<string, number>();
   for (const s of splits) {
-    if (!s.max) continue;
     const unit = s.segment?.unit ?? 'reps';
     totals.set(unit, (totals.get(unit) ?? 0) + s.reps * (s.segment?.amount ?? 1));
   }
   return [...totals].map(([unit, n]) => `${n} ${unit}`).join(' · ');
+}
+
+/** The score of MAX splits (change max-lines): the totals of its MAX lines only. */
+function maxScore(splits: Split[]): string {
+  return unitTotals(splits.filter((s) => s.max));
 }
 
 /** One block's splits on a workout of several blocks, headed "BLOCK n · mode · score". */
@@ -270,15 +275,24 @@ export function blockLogs(config: SequenceConfig, log: LogEntry[]): LogEntry[][]
   );
 }
 
-/** The scoring block's score, every block's splits in order, and one group per block. */
+/**
+ * Every block's splits in order and one group per block, scored by the scoring block —
+ * or, with two or more (change summed-score), TOTAL: every rep their splits counted,
+ * per unit as a MAX score reads.
+ */
 export function combineBlockResults(config: SequenceConfig, results: WodResult[]): WodResult {
   const groups = results.map((r, blockIdx) => ({
     blockIdx,
     title: `BLOCK ${blockIdx + 1} · ${config.parts[blockIdx].mode} · ${r.scoreValue}`,
     splits: r.splits.map((s) => ({ ...s, blockIdx })),
   }));
-  const scoring = results[config.scoringBlock];
-  return { scoreLabel: scoring.scoreLabel, scoreValue: scoring.scoreValue, splits: groups.flatMap((g) => g.splits), groups };
+  const splits = groups.flatMap((g) => g.splits);
+  if (config.scoringBlocks.length > 1) {
+    const scored = config.scoringBlocks.flatMap((b) => results[b].splits);
+    return { scoreLabel: 'TOTAL', scoreValue: unitTotals(scored) || '0 reps', splits, groups };
+  }
+  const scoring = results[config.scoringBlocks[0]];
+  return { scoreLabel: scoring.scoreLabel, scoreValue: scoring.scoreValue, splits, groups };
 }
 
 export function deriveResult(config: WodConfig, log: LogEntry[]): WodResult {

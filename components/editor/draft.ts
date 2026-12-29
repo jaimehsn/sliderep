@@ -682,10 +682,21 @@ export function draftFromWindow(window: Window, name: string): Draft {
 // added but empty, both meaning none; never on the last block.
 
 export type BlockDraft = { draft: Draft; restAfter?: string };
-export type WorkoutDraft = { name: string; scoringBlock: number; blocks: BlockDraft[] };
+/** `scoringBlocks`: the blocks whose SCORES is checked, ascending, never empty (change summed-score). */
+export type WorkoutDraft = { name: string; scoringBlocks: number[]; blocks: BlockDraft[] };
 
 export function emptyWorkoutDraft(name = ''): WorkoutDraft {
-  return { name, scoringBlock: 0, blocks: [{ draft: emptyDraft('forTime') }] };
+  return { name, scoringBlocks: [0], blocks: [{ draft: emptyDraft('forTime') }] };
+}
+
+/** Checks or unchecks a block's SCORES; the last checked one stays checked. */
+export function toggleScoring(workout: WorkoutDraft, index: number): WorkoutDraft {
+  const on = workout.scoringBlocks.includes(index);
+  if (on && workout.scoringBlocks.length === 1) return workout;
+  const scoringBlocks = on
+    ? workout.scoringBlocks.filter((b) => b !== index)
+    : [...workout.scoringBlocks, index].sort((a, b) => a - b);
+  return { ...workout, scoringBlocks };
 }
 
 /** Adds a FOR TIME block at the end. */
@@ -693,15 +704,15 @@ export function addBlock(workout: WorkoutDraft): WorkoutDraft {
   return { ...workout, blocks: [...workout.blocks, { draft: emptyDraft('forTime') }] };
 }
 
-/** Removes a block (never the only one); the scoring block stays where it was, or moves to block 0 if it was removed. */
+/** Removes a block (never the only one); each SCORES stays on its block, and block 0 gets it when none is left. */
 export function removeBlock(workout: WorkoutDraft, index: number): WorkoutDraft {
   if (workout.blocks.length <= 1) return workout;
   const blocks = workout.blocks.filter((_, i) => i !== index);
   // The new last block has no rest after it.
   const { restAfter: _restAfter, ...last } = blocks[blocks.length - 1];
   blocks[blocks.length - 1] = last;
-  const s = workout.scoringBlock;
-  return { ...workout, blocks, scoringBlock: s === index ? 0 : s > index ? s - 1 : s };
+  const kept = workout.scoringBlocks.filter((b) => b !== index).map((b) => (b > index ? b - 1 : b));
+  return { ...workout, blocks, scoringBlocks: kept.length > 0 ? kept : [0] };
 }
 
 export function updateBlock(workout: WorkoutDraft, index: number, patch: Partial<BlockDraft>): WorkoutDraft {
@@ -752,14 +763,14 @@ export function workoutToStoredBlocks(workout: WorkoutDraft): StoredWindowBlock[
   });
 }
 
-/** The workout draft a workout opens as for DUPLICATE: every block, its rest and the scoring block. */
+/** The workout draft a workout opens as for DUPLICATE: every block, its rest and the scoring blocks. */
 export function workoutDraftFromConfig(config: WodConfig, name: string): WorkoutDraft {
   if (!isSequence(config)) {
-    return { name, scoringBlock: 0, blocks: [{ draft: draftFromWindow(config.window, '') }] };
+    return { name, scoringBlocks: [0], blocks: [{ draft: draftFromWindow(config.window, '') }] };
   }
   return {
     name,
-    scoringBlock: config.scoringBlock,
+    scoringBlocks: config.scoringBlocks,
     blocks: config.parts.map((part, i) => ({
       draft: draftFromWindow(part.window, ''),
       ...(config.restAfter[i] > 0 ? { restAfter: String(config.restAfter[i]) } : {}),

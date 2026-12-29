@@ -24,6 +24,7 @@ import {
   emptyWorkoutDraft,
   partProblems,
   removeBlock,
+  toggleScoring,
   removeLine,
   removePart,
   restWindowTotal,
@@ -46,7 +47,7 @@ import { ContinuousWindow, START_POSITION, WodConfig, exerciseNameAt, fold, targ
 import { V2_EXERCISES, V2_WORKOUTS } from '@/db/seeds/v2-builtins';
 import { V5_NEW_EXERCISES } from '@/db/seeds/v5-exercises';
 import { LegacyStoredBlock, StoredWindowBlock, parseWorkoutRow } from '@/db/workouts';
-import { AMRAP_REST_WORKOUTS, MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout as fixtureWorkout } from './fixtures';
+import { AMRAP_REST_WORKOUTS, MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SUMMED_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout as fixtureWorkout } from './fixtures';
 
 const names = new Map([...V2_EXERCISES, ...V5_NEW_EXERCISES].map((e) => [e.id, e.name]));
 const ex = (id: string) => ({ id, name: names.get(id) ?? id });
@@ -276,7 +277,7 @@ describe('validation', () => {
 });
 
 describe('input limits (change responsive-review)', () => {
-  const workoutOf = (name: string, draft: Draft = fran): WorkoutDraft => ({ name, scoringBlock: 0, blocks: [{ draft, restAfter: '' }] });
+  const workoutOf = (name: string, draft: Draft = fran): WorkoutDraft => ({ name, scoringBlocks: [0], blocks: [{ draft, restAfter: '' }] });
 
   it('accepts a 40-character name and flags 41, after trimming', () => {
     expect(validateWorkoutDraft(workoutOf('A'.repeat(40)))).toEqual({});
@@ -540,18 +541,18 @@ describe('workouts of several blocks (change multi-block-workouts)', () => {
   const buyIn = forTime({ rows: [{ ...emptyLine(), exercise: ex('burpees'), reps: ['20'] }] }, '', '');
   const three: WorkoutDraft = {
     name: ' buy-in ',
-    scoringBlock: 1,
+    scoringBlocks: [1],
     blocks: [block(buyIn), { ...block(amrap), restAfter: '30' }, block(buyIn)],
   };
   const windowRows = (row: { blocks: string }) => (JSON.parse(row.blocks) as LegacyStoredBlock[]).map(asWindowBlock);
 
   it('stores one block as its window, and the built-ins round-trip through the workout draft', () => {
-    expect(workoutToStoredBlocks({ name: 'my fran', scoringBlock: 0, blocks: [block(fran)] })).toEqual([draftToStoredBlock(fran)]);
+    expect(workoutToStoredBlocks({ name: 'my fran', scoringBlocks: [0], blocks: [block(fran)] })).toEqual([draftToStoredBlock(fran)]);
     for (const row of V2_WORKOUTS) {
       const { config } = parseWorkoutRow(row, names);
       const workout = workoutDraftFromConfig(config, config.name);
       expect(workout.blocks).toHaveLength(1);
-      expect(workout.scoringBlock).toBe(0);
+      expect(workout.scoringBlocks).toEqual([0]);
       expect(workoutToStoredBlocks(workout)).toEqual(windowRows(row));
     }
   });
@@ -568,9 +569,9 @@ describe('workouts of several blocks (change multi-block-workouts)', () => {
   it('adds FOR TIME blocks and keeps the scoring marker on removal', () => {
     const added = addBlock(emptyWorkoutDraft('x'));
     expect(added.blocks.map((b) => templateOf(b.draft))).toEqual(['forTime', 'forTime']);
-    expect(removeBlock(three, 0).scoringBlock).toBe(0); // the AMRAP moved to index 0
-    expect(removeBlock(three, 2).scoringBlock).toBe(1);
-    expect(removeBlock(three, 1).scoringBlock).toBe(0); // the scoring block itself removed
+    expect(removeBlock(three, 0).scoringBlocks).toEqual([0]); // the AMRAP moved to index 0
+    expect(removeBlock(three, 2).scoringBlocks).toEqual([1]);
+    expect(removeBlock(three, 1).scoringBlocks).toEqual([0]); // the scoring block itself removed
     expect(removeBlock(three, 2).blocks[1].restAfter).toBeUndefined(); // the new last block has no rest after it
     expect(removeBlock(emptyWorkoutDraft('x'), 0).blocks).toHaveLength(1);
   });
@@ -591,7 +592,7 @@ describe('workouts of several blocks (change multi-block-workouts)', () => {
       const row = SYNTHETIC_WORKOUTS.find((w) => w.id === id)!;
       const { config } = parseWorkoutRow(row, names);
       const workout = workoutDraftFromConfig(config, `${config.name} COPY`);
-      expect(workout.scoringBlock).toBe(row.scoringBlock);
+      expect(workout.scoringBlocks).toEqual([row.scoringBlock]);
       expect(workoutToStoredBlocks(workout)).toEqual(windowRows(row));
     }
   });
@@ -790,7 +791,7 @@ describe('optional settings are absent until added (change editor-modifiers)', (
     };
     expect(validateDraft(emom)).toEqual({});
     expect(draftToStoredBlock(emom)).toEqual(draftToStoredBlock({ ...emom, work: undefined, slots: [[{ ...emom.slots[0][0], increment: undefined }]] }));
-    const two: WorkoutDraft = { name: 'TWO', scoringBlock: 0, blocks: [{ draft: fran, restAfter: '' }, { draft: fran }] };
+    const two: WorkoutDraft = { name: 'TWO', scoringBlocks: [0], blocks: [{ draft: fran, restAfter: '' }, { draft: fran }] };
     expect(validateWorkoutDraft(two)).toEqual({});
     expect('restAfterSeconds' in workoutToStoredBlocks(two)[0]).toBe(false);
   });
@@ -903,5 +904,45 @@ describe('rest window (change rest-window)', () => {
   it('drops the window on a template switch', () => {
     const switched = applyTemplate(amrap({ at: '6', seconds: '60' }), 'forTime') as ContinuousDraft;
     expect('restWindow' in switched).toBe(false);
+  });
+});
+
+describe('scoring blocks (change summed-score)', () => {
+  const three = (scoringBlocks: number[]): WorkoutDraft => ({
+    name: 'THREE',
+    scoringBlocks,
+    blocks: [{ draft: emptyDraft('forTime') }, { draft: emptyDraft('amrap') }, { draft: emptyDraft('amrap') }],
+  });
+
+  it('checks and unchecks SCORES, keeping the list ascending and the last checked one', () => {
+    expect(toggleScoring(three([0]), 2).scoringBlocks).toEqual([0, 2]);
+    expect(toggleScoring(three([2]), 1).scoringBlocks).toEqual([1, 2]);
+    expect(toggleScoring(three([0, 2]), 0).scoringBlocks).toEqual([2]);
+    expect(toggleScoring(three([1]), 1).scoringBlocks).toEqual([1]);
+  });
+
+  it('keeps each SCORES on its block when one is removed, block 0 getting it when none is left', () => {
+    expect(removeBlock(three([1, 2]), 0).scoringBlocks).toEqual([0, 1]);
+    expect(removeBlock(three([0, 2]), 1).scoringBlocks).toEqual([0, 1]);
+    expect(removeBlock(three([0, 1]), 1).scoringBlocks).toEqual([0]);
+    expect(removeBlock(three([2]), 2).scoringBlocks).toEqual([0]);
+  });
+
+  it('reads the list from the row, or the one scoring block, and round-trips it through the draft', () => {
+    for (const row of SUMMED_WORKOUTS) {
+      const { config } = parseWorkoutRow(row, names);
+      expect(config.scoringBlocks).toEqual(JSON.parse(row.scoringBlocks!));
+      expect(config.mode).toMatch(/^TOTAL REPS · \d BLOCKS$/);
+      expect(workoutDraftFromConfig(config, config.name).scoringBlocks).toEqual(config.scoringBlocks);
+    }
+    const twoAmraps = SYNTHETIC_WORKOUTS.find((w) => w.id === 'twoAmraps')!;
+    expect(parseWorkoutRow({ ...twoAmraps, scoringBlocks: null }, names).config.scoringBlocks).toEqual([1]);
+  });
+
+  it('refuses a list out of range, not ascending, repeated or of one entry', () => {
+    const row = SUMMED_WORKOUTS.find((w) => w.id === 'summedAmraps')!;
+    for (const bad of ['[0,2]', '[1,0]', '[0,0]', '[0]', '[]', '[0.5,1]']) {
+      expect(() => parseWorkoutRow({ ...row, scoringBlocks: bad }, names)).toThrow();
+    }
   });
 });

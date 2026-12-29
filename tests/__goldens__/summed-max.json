@@ -1,0 +1,178 @@
+{
+  "result": {
+    "scoreLabel": "TOTAL",
+    "scoreValue": "60 m · 38 reps",
+    "splits": [
+      {
+        "label": "Minute 1 — HANDSTAND WALK",
+        "reps": 7,
+        "target": 0,
+        "completed": true,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 0,
+        "exIdx": 0,
+        "max": true,
+        "segment": {
+          "amount": 5,
+          "unit": "m"
+        },
+        "blockIdx": 0
+      },
+      {
+        "label": "Minute 2 — HANDSTAND WALK",
+        "reps": 5,
+        "target": 0,
+        "completed": true,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 1,
+        "exIdx": 0,
+        "max": true,
+        "segment": {
+          "amount": 5,
+          "unit": "m"
+        },
+        "blockIdx": 0
+      },
+      {
+        "label": "Minute 1 — BURPEES",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 0,
+        "exIdx": 0,
+        "blockIdx": 1
+      },
+      {
+        "label": "Minute 1 — POWER SNATCHES",
+        "reps": 14,
+        "target": 0,
+        "completed": true,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 0,
+        "exIdx": 1,
+        "max": true,
+        "blockIdx": 1
+      },
+      {
+        "label": "Minute 2 — BURPEES",
+        "reps": 5,
+        "target": 5,
+        "completed": true,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 1,
+        "exIdx": 0,
+        "blockIdx": 1
+      },
+      {
+        "label": "Minute 2 — POWER SNATCHES",
+        "reps": 14,
+        "target": 0,
+        "completed": true,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 1,
+        "exIdx": 1,
+        "max": true,
+        "blockIdx": 1
+      }
+    ],
+    "groups": [
+      {
+        "blockIdx": 0,
+        "title": "BLOCK 1 · EMOM · 2 · 60 m",
+        "splits": [
+          {
+            "label": "Minute 1 — HANDSTAND WALK",
+            "reps": 7,
+            "target": 0,
+            "completed": true,
+            "cumulativeMs": null,
+            "lapMs": null,
+            "roundIdx": 0,
+            "exIdx": 0,
+            "max": true,
+            "segment": {
+              "amount": 5,
+              "unit": "m"
+            },
+            "blockIdx": 0
+          },
+          {
+            "label": "Minute 2 — HANDSTAND WALK",
+            "reps": 5,
+            "target": 0,
+            "completed": true,
+            "cumulativeMs": null,
+            "lapMs": null,
+            "roundIdx": 1,
+            "exIdx": 0,
+            "max": true,
+            "segment": {
+              "amount": 5,
+              "unit": "m"
+            },
+            "blockIdx": 0
+          }
+        ]
+      },
+      {
+        "blockIdx": 1,
+        "title": "BLOCK 2 · EMOM · 2 · 28 reps",
+        "splits": [
+          {
+            "label": "Minute 1 — BURPEES",
+            "reps": 5,
+            "target": 5,
+            "completed": true,
+            "cumulativeMs": null,
+            "lapMs": null,
+            "roundIdx": 0,
+            "exIdx": 0,
+            "blockIdx": 1
+          },
+          {
+            "label": "Minute 1 — POWER SNATCHES",
+            "reps": 14,
+            "target": 0,
+            "completed": true,
+            "cumulativeMs": null,
+            "lapMs": null,
+            "roundIdx": 0,
+            "exIdx": 1,
+            "max": true,
+            "blockIdx": 1
+          },
+          {
+            "label": "Minute 2 — BURPEES",
+            "reps": 5,
+            "target": 5,
+            "completed": true,
+            "cumulativeMs": null,
+            "lapMs": null,
+            "roundIdx": 1,
+            "exIdx": 0,
+            "blockIdx": 1
+          },
+          {
+            "label": "Minute 2 — POWER SNATCHES",
+            "reps": 14,
+            "target": 0,
+            "completed": true,
+            "cumulativeMs": null,
+            "lapMs": null,
+            "roundIdx": 1,
+            "exIdx": 1,
+            "max": true,
+            "blockIdx": 1
+          }
+        ]
+      }
+    ]
+  }
+}

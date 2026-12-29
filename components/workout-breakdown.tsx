@@ -8,7 +8,7 @@ import { WodConfig, WodExercise, durationLine, isSequence } from '@/constants/wo
 /**
  * A workout's exercises, as the Library detail and the pre-start summary list
  * them. A workout of several blocks (change multi-block-workouts) lists each
- * block under a "BLOCK n · mode" header (SCORES on the scoring one) with its
+ * block under a "BLOCK n · mode" header (SCORES on each scoring one) with its
  * duration line, and the rest between blocks. A block of several parts (change
  * shared-clock) lists each part under its "PART n · kind" title.
  */
@@ -25,7 +25,7 @@ export function WorkoutBreakdown({ config }: { config: WodConfig }) {
               <Text style={styles.blockTitle}>
                 BLOCK {i + 1} · {part.mode}
               </Text>
-              {i === config.scoringBlock && <Text style={styles.scores}>SCORES</Text>}
+              {config.scoringBlocks.includes(i) && <Text style={styles.scores}>SCORES</Text>}
             </View>
             {duration != null && <Text style={styles.blockDuration}>{duration}</Text>}
             <BlockRows config={part} />

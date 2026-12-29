@@ -248,9 +248,9 @@ export function asWindowBlock(b: LegacyStoredBlock): StoredWindowBlock {
   return { clock, structures: [{ kind: 'rounds', rounds: b.lines, ...(b.restSeconds != null ? { restSeconds: b.restSeconds } : {}) }], ...after };
 }
 
-/** A golden case's workout: a built-in by id, or one of `SYNTHETIC_WORKOUTS` / `SHARED_CLOCK_WORKOUTS` / `MAX_LINE_WORKOUTS` / `MAX_DISTANCE_WORKOUTS` / `AMRAP_REST_WORKOUTS` / `REST_WINDOW_WORKOUTS`. */
+/** A golden case's workout: a built-in by id, or one of `SYNTHETIC_WORKOUTS` / `SHARED_CLOCK_WORKOUTS` / `MAX_LINE_WORKOUTS` / `MAX_DISTANCE_WORKOUTS` / `AMRAP_REST_WORKOUTS` / `REST_WINDOW_WORKOUTS` / `SUMMED_WORKOUTS`. */
 export function workout(id: string): WodConfig {
-  const row = [...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS, ...MAX_DISTANCE_WORKOUTS, ...AMRAP_REST_WORKOUTS, ...REST_WINDOW_WORKOUTS].find((w) => w.id === id);
+  const row = [...SYNTHETIC_WORKOUTS, ...SHARED_CLOCK_WORKOUTS, ...MAX_LINE_WORKOUTS, ...MAX_DISTANCE_WORKOUTS, ...AMRAP_REST_WORKOUTS, ...REST_WINDOW_WORKOUTS, ...SUMMED_WORKOUTS].find((w) => w.id === id);
   return row ? parseWorkoutRow(row, names).config : builtin(id);
 }
 
@@ -809,4 +809,68 @@ export const REST_WINDOW_CASES: GoldenCase[] = [
     wodId: 'windowForTime',
     ...reviewed([...WINDOW_FT_START, accept(298000), { t: 361000, kind: 'rep' }, ...run(364000, 115, 2000)]),
   },
+];
+
+// Change summed-score: workouts of several blocks where two or more score, summed as
+// TOTAL reps, in the window stored shape.
+const amrapBlock = (exerciseId: string, target: number, extra: object = {}) => ({
+  clock: { kind: 'continuous', limitSeconds: 240 },
+  structures: [{ kind: 'cycle', lines: [{ exerciseId, target }] }],
+  ...extra,
+});
+const burpees20 = { clock: { kind: 'continuous' }, structures: [{ kind: 'rounds', rounds: [[{ exerciseId: 'burpees', target: 20 }]] }] };
+export const SUMMED_WORKOUTS: WorkoutRow[] = [
+  {
+    // A 4-min AMRAP of BURPEES 10, 60 s of rest, then a 4-min AMRAP of AIR SQUATS 15, both scoring.
+    id: 'summedAmraps',
+    name: 'SUMMED AMRAPS',
+    scoringBlock: 0,
+    scoringBlocks: '[0,1]',
+    blocks: JSON.stringify([amrapBlock('burpees', 10, { restAfterSeconds: 60 }), amrapBlock('air-squats', 15)]),
+  },
+  {
+    // A For Time of BURPEES 20 that doesn't score, then the same two AMRAPs, both scoring.
+    id: 'buyInSummed',
+    name: 'BUY-IN SUMMED',
+    scoringBlock: 1,
+    scoringBlocks: '[1,2]',
+    blocks: JSON.stringify([burpees20, amrapBlock('burpees', 10, { restAfterSeconds: 60 }), amrapBlock('air-squats', 15)]),
+  },
+  {
+    // A scoring 1-round For Time of BURPEES 20, then a scoring 4-min AMRAP of AIR SQUATS 15.
+    id: 'summedForTimeAmrap',
+    name: 'SUMMED FOR TIME + AMRAP',
+    scoringBlock: 0,
+    scoringBlocks: '[0,1]',
+    blocks: JSON.stringify([burpees20, amrapBlock('air-squats', 15)]),
+  },
+  {
+    // Two scoring EMOMs of 2 minutes: max HANDSTAND WALK in 5 m segments, then BURPEES 5 and max POWER SNATCHES.
+    id: 'summedMax',
+    name: 'SUMMED MAX',
+    scoringBlock: 0,
+    scoringBlocks: '[0,1]',
+    blocks: JSON.stringify([
+      { clock: { kind: 'intervals', everySeconds: 60, count: 2 }, intervals: [[maxLine('handstand-walk', metres(5))]] },
+      { clock: { kind: 'intervals', everySeconds: 60, count: 2 }, intervals: [[{ exerciseId: 'burpees', target: 5 }, maxLine('power-snatches')]] },
+    ]),
+  },
+];
+
+// SUMMED AMRAPS: 34 BURPEES every 5 s from 0:02 (3 + 4); block 2 starts at 5:00, 40 AIR SQUATS every 5 s from 5:02 (2 + 10).
+const SUMMED_AMRAPS_RUN = [...run(2000, 34, 5000), ...run(302000, 40, 5000)];
+
+export const SUMMED_CASES: GoldenCase[] = [
+  // 34 + 40: TOTAL 74 reps, each group keeping its own 3 + 4 and 2 + 10.
+  { name: 'summed-amraps', wodId: 'summedAmraps', log: toLog(SUMMED_AMRAPS_RUN) },
+  // A no-rep at 8:19 on block 2's unfinished round, accepted: 2 + 11, TOTAL 75 reps.
+  { name: 'review-summed-amraps-no-rep', wodId: 'summedAmraps', ...reviewed([...SUMMED_AMRAPS_RUN, accept(499000)]) },
+  // BURPEES 20 every 2 s to 0:40 (not counted); block 2 from 0:40, 30 BURPEES every 5 s from 0:42;
+  // block 3 from 5:40, 40 AIR SQUATS every 5 s from 5:42: TOTAL 70 reps.
+  { name: 'buyin-summed', wodId: 'buyInSummed', log: toLog([...run(2000, 20, 2000), ...run(42000, 30, 5000), ...run(342000, 40, 5000)]) },
+  // BURPEES 20 to 0:40, then 40 AIR SQUATS every 5 s from 0:42: TOTAL 60 reps.
+  { name: 'summed-fortime-amrap', wodId: 'summedForTimeAmrap', log: toLog([...run(2000, 20, 2000), ...run(42000, 40, 5000)]) },
+  // Block 1: 7 and 5 HANDSTAND WALK segments (60 m); block 2 from 2:00: 5 BURPEES and 14 POWER SNATCHES
+  // a minute (38 reps): TOTAL 60 m · 38 reps.
+  { name: 'summed-max', wodId: 'summedMax', log: toLog([...perInterval(60000, [7, 5]), ...run(121000, 19, 2000), ...run(181000, 19, 2000)]) },
 ];

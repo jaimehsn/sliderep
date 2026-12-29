@@ -15,6 +15,7 @@ import {
   blockProblems,
   emptyWorkoutDraft,
   removeBlock,
+  toggleScoring,
   savedWorkoutName,
   updateBlock,
   validateWorkoutDraft,
@@ -98,7 +99,7 @@ export default function NewWorkoutScreen() {
         const updated = await updateWorkout(db, edit, profile.id, {
           name: savedWorkoutName(workout),
           blocks: workoutToStoredBlocks(workout),
-          scoringBlock: workout.scoringBlock,
+          scoringBlocks: workout.scoringBlocks,
         });
         if (!updated) Alert.alert('Workout in use', 'It was used in a session and can no longer be edited.');
         router.back();
@@ -107,7 +108,7 @@ export default function NewWorkoutScreen() {
       const id = await createWorkout(db, {
         name: savedWorkoutName(workout),
         blocks: workoutToStoredBlocks(workout),
-        scoringBlock: workout.scoringBlock,
+        scoringBlocks: workout.scoringBlocks,
         ownerId: profile.id,
         derivedFrom: from ?? null,
       });
@@ -159,11 +160,11 @@ export default function NewWorkoutScreen() {
                 <View style={[styles.blockHeader, styles.spaced]}>
                   <Text style={styles.blockTitle}>BLOCK {i + 1}</Text>
                   <Pressable
-                    onPress={() => setWorkout({ ...workout, scoringBlock: i })}
+                    onPress={() => setWorkout(toggleScoring(workout, i))}
                     style={({ pressed }) => [styles.scoresToggle, pressed && styles.pressed]}
                     hitSlop={6}
                   >
-                    <Text style={styles.check}>{workout.scoringBlock === i ? '[x]' : '[ ]'}</Text>
+                    <Text style={styles.check}>{workout.scoringBlocks.includes(i) ? '[x]' : '[ ]'}</Text>
                     <Text style={styles.checkLabel}>SCORES</Text>
                   </Pressable>
                   <Pressable onPress={() => setWorkout(removeBlock(workout, i))} hitSlop={10}>

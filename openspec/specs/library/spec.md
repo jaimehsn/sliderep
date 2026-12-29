@@ -122,3 +122,10 @@ The exercise breakdown SHALL show a MAX line's reps as "MAX", in the same place 
 #### Scenario: Buy-in and MAX interval
 - **WHEN** an own EMOM of every 3:00 has one interval of ROW 1 rep (200 m), BURPEES 8 and POWER SNATCHES MAX with load "60/40 kg"
 - **THEN** the detail shows "ROW + BURPEES + POWER SNATCHES" with "200 m + 8 + MAX / interval" and the note "60/40 kg"
+
+### Requirement: Scoring blocks in the breakdown
+The breakdown of a workout of several blocks, in the Library detail and the pre-start summary, SHALL show SCORES on each block that scores, and on no other.
+
+#### Scenario: Two scoring AMRAPs
+- **WHEN** the owner opens a workout of a For Time buy-in and two scoring AMRAPs
+- **THEN** BLOCK 2 and BLOCK 3 show SCORES and BLOCK 1 doesn't

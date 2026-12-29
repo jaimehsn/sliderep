@@ -7,10 +7,10 @@
 import { describe, expect, it } from 'vitest';
 import { deriveAdjustedResult } from '@/components/result/adjust';
 import { deriveResult } from '@/components/result/replay';
-import { AMRAP_REST_CASES, CASES, MAX_DISTANCE_CASES, MAX_LINE_CASES, REST_WINDOW_CASES, SHARED_CLOCK_CASES, workout } from './fixtures';
+import { AMRAP_REST_CASES, CASES, MAX_DISTANCE_CASES, MAX_LINE_CASES, REST_WINDOW_CASES, SHARED_CLOCK_CASES, SUMMED_CASES, workout } from './fixtures';
 
 describe('v1 goldens', () => {
-  for (const c of [...CASES, ...SHARED_CLOCK_CASES, ...MAX_LINE_CASES, ...MAX_DISTANCE_CASES, ...AMRAP_REST_CASES, ...REST_WINDOW_CASES]) {
+  for (const c of [...CASES, ...SHARED_CLOCK_CASES, ...MAX_LINE_CASES, ...MAX_DISTANCE_CASES, ...AMRAP_REST_CASES, ...REST_WINDOW_CASES, ...SUMMED_CASES]) {
     it(c.name, async () => {
       const config = workout(c.wodId);
       const golden = {

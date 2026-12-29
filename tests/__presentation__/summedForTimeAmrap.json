@@ -1,0 +1,90 @@
+{
+  "mode": "TOTAL REPS · 2 BLOCKS",
+  "description": "1 stations · 20 reps each → 4 min · air squats",
+  "exercises": [
+    {
+      "name": "BURPEES",
+      "detail": "20 reps"
+    },
+    {
+      "name": "AIR SQUATS",
+      "detail": "15 reps"
+    }
+  ],
+  "durationLine": null,
+  "timerMode": "elapsed",
+  "totalSeconds": 0,
+  "advanceMode": "onTarget",
+  "engineVersion": 1,
+  "view": {
+    "exerciseName": "BURPEES",
+    "target": 20,
+    "done": 0,
+    "kpi": {
+      "label": "station",
+      "current": 1,
+      "total": 1
+    },
+    "timerStr": "00:00",
+    "timerLabel": "elapsed",
+    "blockLabel": "BLOCK 1/2"
+  },
+  "parts": [
+    {
+      "mode": "FOR TIME",
+      "description": "1 stations · 20 reps each",
+      "exercises": [
+        {
+          "name": "BURPEES",
+          "detail": "20 reps"
+        }
+      ],
+      "durationLine": null,
+      "timerMode": "elapsed",
+      "totalSeconds": 0,
+      "advanceMode": "onTarget",
+      "engineVersion": 1,
+      "view": {
+        "exerciseName": "BURPEES",
+        "target": 20,
+        "done": 0,
+        "kpi": {
+          "label": "station",
+          "current": 1,
+          "total": 1
+        },
+        "timerStr": "00:00",
+        "timerLabel": "elapsed",
+        "blockLabel": null
+      }
+    },
+    {
+      "mode": "4-MIN AMRAP",
+      "description": "4 min · air squats",
+      "exercises": [
+        {
+          "name": "AIR SQUATS",
+          "detail": "15 reps"
+        }
+      ],
+      "durationLine": "4 min",
+      "timerMode": "remaining",
+      "totalSeconds": 240,
+      "advanceMode": "onTarget",
+      "engineVersion": 1,
+      "view": {
+        "exerciseName": "AIR SQUATS",
+        "target": 15,
+        "done": 0,
+        "kpi": {
+          "label": "rounds",
+          "current": 0,
+          "total": null
+        },
+        "timerStr": "04:00",
+        "timerLabel": "remaining",
+        "blockLabel": null
+      }
+    }
+  ]
+}

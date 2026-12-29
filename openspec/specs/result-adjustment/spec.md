@@ -166,11 +166,15 @@ For an EMOM that stops at its first missed interval, the adjusted result SHALL s
 - **THEN** minute 13 is completed, and the adjusted score reads 13 + 0 with minute 14 listed at 0 reps
 
 ### Requirement: Accepted no-reps on several blocks
-An accepted no-rep SHALL apply to its own block only. It SHALL NOT move any block's start or any rep into another block, and the time it gives back SHALL stay inside its block. The adjusted score SHALL be the scoring block's, recomputed with that block's own rules.
+An accepted no-rep SHALL apply to its own block only. It SHALL NOT move any block's start or any rep into another block, and the time it gives back SHALL stay inside its block. The adjusted score SHALL be recomputed from the scoring blocks, each with its own rules, and summed when two or more score.
 
 #### Scenario: No-rep in a block that doesn't score
 - **WHEN** the owner accepts a no-rep in a For Time buy-in, which gives back 2 seconds, ahead of a scoring AMRAP
 - **THEN** the buy-in's group shows its time 2 seconds earlier, and the AMRAP's group and the score are unchanged
+
+#### Scenario: No-rep in a summed block
+- **WHEN** both blocks of two AMRAPs score, the total reads 74 reps, and the owner accepts a no-rep in block 2 that completes its position
+- **THEN** the total reads 75 reps and block 1's group is unchanged
 
 ### Requirement: Accepted no-reps on AMRAP
 On an AMRAP, an accepted no-rep SHALL add a valid rep only to a position that was short of its target. In a completed position, it SHALL make that position's surplus rep stop counting, leaving the score unchanged. The AMRAP's end SHALL NOT move.

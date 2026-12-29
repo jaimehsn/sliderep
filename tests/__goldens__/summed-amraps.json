@@ -1,0 +1,176 @@
+{
+  "result": {
+    "scoreLabel": "TOTAL",
+    "scoreValue": "74 reps",
+    "splits": [
+      {
+        "label": "Round 1 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 47000,
+        "lapMs": 47000,
+        "roundIdx": 0,
+        "exIdx": 0,
+        "blockIdx": 0
+      },
+      {
+        "label": "Round 2 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 97000,
+        "lapMs": 50000,
+        "roundIdx": 1,
+        "exIdx": 0,
+        "blockIdx": 0
+      },
+      {
+        "label": "Round 3 — BURPEES",
+        "reps": 10,
+        "target": 10,
+        "completed": true,
+        "cumulativeMs": 147000,
+        "lapMs": 50000,
+        "roundIdx": 2,
+        "exIdx": 0,
+        "blockIdx": 0
+      },
+      {
+        "label": "Round 4 — BURPEES",
+        "reps": 4,
+        "target": 10,
+        "completed": false,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 3,
+        "exIdx": 0,
+        "blockIdx": 0
+      },
+      {
+        "label": "Round 1 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 72000,
+        "lapMs": 72000,
+        "roundIdx": 0,
+        "exIdx": 0,
+        "blockIdx": 1
+      },
+      {
+        "label": "Round 2 — AIR SQUATS",
+        "reps": 15,
+        "target": 15,
+        "completed": true,
+        "cumulativeMs": 147000,
+        "lapMs": 75000,
+        "roundIdx": 1,
+        "exIdx": 0,
+        "blockIdx": 1
+      },
+      {
+        "label": "Round 3 — AIR SQUATS",
+        "reps": 10,
+        "target": 15,
+        "completed": false,
+        "cumulativeMs": null,
+        "lapMs": null,
+        "roundIdx": 2,
+        "exIdx": 0,
+        "blockIdx": 1
+      }
+    ],
+    "groups": [
+      {
+        "blockIdx": 0,
+        "title": "BLOCK 1 · 4-MIN AMRAP · 3 + 4",
+        "splits": [
+          {
+            "label": "Round 1 — BURPEES",
+            "reps": 10,
+            "target": 10,
+            "completed": true,
+            "cumulativeMs": 47000,
+            "lapMs": 47000,
+            "roundIdx": 0,
+            "exIdx": 0,
+            "blockIdx": 0
+          },
+          {
+            "label": "Round 2 — BURPEES",
+            "reps": 10,
+            "target": 10,
+            "completed": true,
+            "cumulativeMs": 97000,
+            "lapMs": 50000,
+            "roundIdx": 1,
+            "exIdx": 0,
+            "blockIdx": 0
+          },
+          {
+            "label": "Round 3 — BURPEES",
+            "reps": 10,
+            "target": 10,
+            "completed": true,
+            "cumulativeMs": 147000,
+            "lapMs": 50000,
+            "roundIdx": 2,
+            "exIdx": 0,
+            "blockIdx": 0
+          },
+          {
+            "label": "Round 4 — BURPEES",
+            "reps": 4,
+            "target": 10,
+            "completed": false,
+            "cumulativeMs": null,
+            "lapMs": null,
+            "roundIdx": 3,
+            "exIdx": 0,
+            "blockIdx": 0
+          }
+        ]
+      },
+      {
+        "blockIdx": 1,
+        "title": "BLOCK 2 · 4-MIN AMRAP · 2 + 10",
+        "splits": [
+          {
+            "label": "Round 1 — AIR SQUATS",
+            "reps": 15,
+            "target": 15,
+            "completed": true,
+            "cumulativeMs": 72000,
+            "lapMs": 72000,
+            "roundIdx": 0,
+            "exIdx": 0,
+            "blockIdx": 1
+          },
+          {
+            "label": "Round 2 — AIR SQUATS",
+            "reps": 15,
+            "target": 15,
+            "completed": true,
+            "cumulativeMs": 147000,
+            "lapMs": 75000,
+            "roundIdx": 1,
+            "exIdx": 0,
+            "blockIdx": 1
+          },
+          {
+            "label": "Round 3 — AIR SQUATS",
+            "reps": 10,
+            "target": 15,
+            "completed": false,
+            "cumulativeMs": null,
+            "lapMs": null,
+            "roundIdx": 2,
+            "exIdx": 0,
+            "blockIdx": 1
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -53,16 +53,17 @@ export type WodConfig = {
   window: Window;
   /**
    * A workout of several windows (change multi-block-workouts, "blocks" in the UI):
-   * one config per window, the rest after each in seconds (0 for none) and the one
-   * that scores. Absent on a one-window config; on a sequence, `window`/`timerMode`/
-   * `advanceMode`/`totalSeconds`/`engineVersion` are the scoring part's.
+   * one config per window, the rest after each in seconds (0 for none) and the ones
+   * that score (change summed-score: ascending, never empty; two or more sum their
+   * reps). Absent on a one-window config; on a sequence, `window`/`timerMode`/
+   * `advanceMode`/`totalSeconds`/`engineVersion` are the first scoring part's.
    */
   parts?: WodConfig[];
   restAfter?: number[];
-  scoringBlock?: number;
+  scoringBlocks?: number[];
 };
 
-export type SequenceConfig = WodConfig & { parts: WodConfig[]; restAfter: number[]; scoringBlock: number };
+export type SequenceConfig = WodConfig & { parts: WodConfig[]; restAfter: number[]; scoringBlocks: number[] };
 
 /** Whether the config is a workout of several blocks — the one check (change multi-block-workouts). */
 export function isSequence(config: WodConfig): config is SequenceConfig {
@@ -499,21 +500,22 @@ export function buildWodConfig(name: string, window: Window): WodConfig {
 
 /**
  * A workout of several blocks (change multi-block-workouts): the scoring part's
- * mode with " · N BLOCKS", the parts' descriptions joined with " → ".
+ * mode with " · N BLOCKS" — "TOTAL REPS · N BLOCKS" when several score (change
+ * summed-score) —, the parts' descriptions joined with " → ".
  */
-export function buildSequenceConfig(name: string, parts: WodConfig[], restAfter: number[], scoringBlock: number): SequenceConfig {
-  const scoring = parts[scoringBlock];
+export function buildSequenceConfig(name: string, parts: WodConfig[], restAfter: number[], scoringBlocks: number[]): SequenceConfig {
+  const scoring = parts[scoringBlocks[0]];
   return {
     ...scoring,
     // Each block keeps its own sections; the sequence shows them per block.
     sections: undefined,
     name,
-    mode: `${scoring.mode} · ${parts.length} BLOCKS`,
+    mode: `${scoringBlocks.length > 1 ? 'TOTAL REPS' : scoring.mode} · ${parts.length} BLOCKS`,
     description: parts.map((p) => p.description).join(' → '),
     exercises: parts.flatMap((p) => p.exercises),
     parts,
     restAfter: parts.map((_, i) => (i < parts.length - 1 ? restAfter[i] ?? 0 : 0)),
-    scoringBlock,
+    scoringBlocks,
   };
 }
 

@@ -3,7 +3,7 @@
 // state the result fold derives from the same events.
 import { describe, expect, it } from 'vitest';
 import { EngineEvent, EngineState, START_POSITION, Structure, WodConfig, WodLine, advanceTo, apply, blockIndexOf, capSeconds, durationLine, fold, initial, intervalLineAt, intervalLines, intervalSeconds, isComplete, isResting, isSequence, restLeftSeconds, shapeOf, buildWodConfig, isIntervalWindow, maxSegment, targetAt, view } from '@/constants/wod-engine';
-import { AMRAP_REST_CASES, CASES, REST_WINDOW_CASES, MAX_DISTANCE_WORKOUTS, MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout } from './fixtures';
+import { AMRAP_REST_CASES, CASES, REST_WINDOW_CASES, SUMMED_CASES, MAX_DISTANCE_WORKOUTS, MAX_LINE_WORKOUTS, SHARED_CLOCK_WORKOUTS, SYNTHETIC_WORKOUTS, asWindowBlock, builtin, workout } from './fixtures';
 import { V2_EXERCISES, V2_WORKOUTS } from '@/db/seeds/v2-builtins';
 import { LegacyStoredBlock, parseWorkoutRow } from '@/db/workouts';
 import { V5_NEW_EXERCISES } from '@/db/seeds/v5-exercises';
@@ -41,7 +41,7 @@ function endOf(config: WodConfig, events: EngineEvent[]): number {
 }
 
 describe('live = result', () => {
-  for (const c of [...CASES, ...AMRAP_REST_CASES, ...REST_WINDOW_CASES]) {
+  for (const c of [...CASES, ...AMRAP_REST_CASES, ...REST_WINDOW_CASES, ...SUMMED_CASES]) {
     it(c.name, () => {
       const config = workout(c.wodId);
       const endT = endOf(config, c.log);

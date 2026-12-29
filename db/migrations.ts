@@ -23,7 +23,10 @@ import { V5_EXISTING_CATEGORIES, V5_NEW_EXERCISES } from './seeds/v5-exercises';
 // nullable `approvedBy` (SQLite can't drop a NOT NULL in place) — a package is
 // approved by its session's judge, or by no one when that judge has no id. Every
 // row is kept as it was.
-const DATABASE_VERSION = 7;
+// Schema v8 (change summed-score): `ALTER TABLE workouts ADD COLUMN scoringBlocks TEXT` —
+// a JSON list of the blocks that score, written only when two or more do; NULL means
+// `scoringBlock` alone. No row is rewritten.
+const DATABASE_VERSION = 8;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -215,6 +218,12 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
       `);
     });
     version = 7;
+    await db.execAsync(`PRAGMA user_version = ${version}`);
+  }
+
+  if (version === 7) {
+    await db.execAsync('ALTER TABLE workouts ADD COLUMN scoringBlocks TEXT;');
+    version = 8;
     await db.execAsync(`PRAGMA user_version = ${version}`);
   }
 

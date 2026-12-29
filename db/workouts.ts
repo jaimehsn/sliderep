@@ -9,8 +9,20 @@ import { makeId } from '@/db/sessions';
  */
 export type Workout = { id: string; origin: 'builtin' | 'user'; ownerId: string | null; config: WodConfig };
 
-/** `scoringBlock`: the index of the block that scores, 0 when absent (change multi-block-workouts). */
-export type WorkoutRow = { id: string; name: string; blocks: string; scoringBlock?: number; origin?: string; ownerId?: string | null };
+/**
+ * `scoringBlock`: the index of the block that scores, 0 when absent (change multi-block-workouts).
+ * `scoringBlocks` (change summed-score): a JSON list of two or more scoring blocks, ascending; when
+ * set, `scoringBlock` is its first entry. Null or absent means `[scoringBlock]`.
+ */
+export type WorkoutRow = {
+  id: string;
+  name: string;
+  blocks: string;
+  scoringBlock?: number;
+  scoringBlocks?: string | null;
+  origin?: string;
+  ownerId?: string | null;
+};
 
 export type StoredLine = {
   exerciseId: string;
@@ -63,6 +75,18 @@ export function isWindowBlock(block: StoredBlock): block is StoredWindowBlock {
   return 'clock' in block;
 }
 
+// The blocks that score (change summed-score): `scoringBlocks` when set — two or more
+// distinct indexes, ascending, in range —, otherwise `[scoringBlock]`.
+function parseScoringBlocks(row: WorkoutRow, count: number): number[] {
+  const list: unknown = row.scoringBlocks != null ? JSON.parse(row.scoringBlocks) : [row.scoringBlock ?? 0];
+  const ok =
+    Array.isArray(list) &&
+    list.length >= (row.scoringBlocks != null ? 2 : 1) &&
+    list.every((b, i) => Number.isInteger(b) && b >= 0 && b < count && (i === 0 || b > list[i - 1]));
+  if (!ok) throw new Error(`Workout ${row.id}: bad scoring blocks ${row.scoringBlocks ?? row.scoringBlock}`);
+  return list as number[];
+}
+
 // Strict on purpose: an unknown format or exercise, a block breaking the
 // invariants below, or a scoring block out of range can't be stored by the app,
 // so a throw is a bug.
@@ -74,9 +98,8 @@ export function parseWorkoutRow(row: WorkoutRow, exerciseNames: Map<string, stri
   const configs = blocks.map((stored) => buildWodConfig(row.name, windowFromStored(row.id, stored, exerciseNames)));
   let config = configs[0];
   if (configs.length > 1) {
-    const scoringBlock = row.scoringBlock ?? 0;
-    if (scoringBlock < 0 || scoringBlock >= configs.length) throw new Error(`Workout ${row.id}: no block ${scoringBlock} to score`);
-    config = buildSequenceConfig(row.name, configs, blocks.map((b) => b.restAfterSeconds ?? 0), scoringBlock);
+    const scoringBlocks = parseScoringBlocks(row, configs.length);
+    config = buildSequenceConfig(row.name, configs, blocks.map((b) => b.restAfterSeconds ?? 0), scoringBlocks);
   }
   return {
     id: row.id,
@@ -215,7 +238,7 @@ async function getExerciseNames(db: SQLiteDatabase): Promise<Map<string, string>
 export async function listWorkouts(db: SQLiteDatabase): Promise<Workout[]> {
   const [rows, names] = await Promise.all([
     db.getAllAsync<WorkoutRow>(
-      'SELECT id, name, blocks, scoringBlock, origin, ownerId FROM workouts WHERE archivedAt IS NULL ORDER BY createdAt, rowid',
+      'SELECT id, name, blocks, scoringBlock, scoringBlocks, origin, ownerId FROM workouts WHERE archivedAt IS NULL ORDER BY createdAt, rowid',
     ),
     getExerciseNames(db),
   ]);
@@ -225,7 +248,7 @@ export async function listWorkouts(db: SQLiteDatabase): Promise<Workout[]> {
 /** Any workout by id, archived or not — saved sessions must keep resolving theirs. */
 export async function getWorkout(db: SQLiteDatabase, id: string): Promise<Workout | null> {
   const [row, names] = await Promise.all([
-    db.getFirstAsync<WorkoutRow>('SELECT id, name, blocks, scoringBlock, origin, ownerId FROM workouts WHERE id = ?', [id]),
+    db.getFirstAsync<WorkoutRow>('SELECT id, name, blocks, scoringBlock, scoringBlocks, origin, ownerId FROM workouts WHERE id = ?', [id]),
     getExerciseNames(db),
   ]);
   return row ? parseWorkoutRow(row, names) : null;
@@ -236,16 +259,21 @@ export function isOwn(workout: Workout, profileId: string | null | undefined): b
   return workout.origin === 'user' && profileId != null && workout.ownerId === profileId;
 }
 
-/** `blocks`: one or more; `scoringBlock`: the index of the block that scores (change multi-block-workouts). */
-export type NewWorkout = { name: string; blocks: StoredBlock[]; scoringBlock: number; ownerId: string; derivedFrom: string | null };
+/** `blocks`: one or more; `scoringBlocks`: the blocks that score, ascending, never empty (change summed-score). */
+export type NewWorkout = { name: string; blocks: StoredBlock[]; scoringBlocks: number[]; ownerId: string; derivedFrom: string | null };
+
+// `scoringBlock` keeps the first scoring block (its column is NOT NULL); `scoringBlocks` is written only for two or more.
+function scoringColumns(scoringBlocks: number[]): [number, string | null] {
+  return [scoringBlocks[0], scoringBlocks.length > 1 ? JSON.stringify(scoringBlocks) : null];
+}
 
 /** Inserts a new user workout and returns its id. Never touches an existing row (editing is `updateWorkout`). */
 export async function createWorkout(db: SQLiteDatabase, input: NewWorkout): Promise<string> {
   const id = makeId();
   await db.runAsync(
-    `INSERT INTO workouts (id, name, blocks, scoringBlock, origin, ownerId, derivedFrom, createdAt)
-     VALUES (?, ?, ?, ?, 'user', ?, ?, ?)`,
-    [id, input.name, JSON.stringify(input.blocks), input.scoringBlock, input.ownerId, input.derivedFrom, Date.now()],
+    `INSERT INTO workouts (id, name, blocks, scoringBlock, scoringBlocks, origin, ownerId, derivedFrom, createdAt)
+     VALUES (?, ?, ?, ?, ?, 'user', ?, ?, ?)`,
+    [id, input.name, JSON.stringify(input.blocks), ...scoringColumns(input.scoringBlocks), input.ownerId, input.derivedFrom, Date.now()],
   );
   return id;
 }
@@ -256,13 +284,13 @@ export async function createWorkout(db: SQLiteDatabase, input: NewWorkout): Prom
 // refers to matches.
 const UNUSED_OWN = `id = ? AND origin = 'user' AND ownerId = ? AND NOT EXISTS (SELECT 1 FROM sessions WHERE wodId = ?)`;
 
-export type WorkoutContent = { name: string; blocks: StoredBlock[]; scoringBlock: number };
+export type WorkoutContent = { name: string; blocks: StoredBlock[]; scoringBlocks: number[] };
 
 /** Replaces an unused own workout's content in place. False when refused (used, not own, or gone). */
 export async function updateWorkout(db: SQLiteDatabase, id: string, ownerId: string, content: WorkoutContent): Promise<boolean> {
   const result = await db.runAsync(
-    `UPDATE workouts SET name = ?, blocks = ?, scoringBlock = ? WHERE ${UNUSED_OWN}`,
-    [content.name, JSON.stringify(content.blocks), content.scoringBlock, id, ownerId, id],
+    `UPDATE workouts SET name = ?, blocks = ?, scoringBlock = ?, scoringBlocks = ? WHERE ${UNUSED_OWN}`,
+    [content.name, JSON.stringify(content.blocks), ...scoringColumns(content.scoringBlocks), id, ownerId, id],
   );
   return result.changes > 0;
 }
